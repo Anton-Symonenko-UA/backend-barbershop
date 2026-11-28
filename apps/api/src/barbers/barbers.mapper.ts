@@ -15,6 +15,7 @@ export const publicBarberSelect = {
 
 export const adminBarberSelect = {
   ...publicBarberSelect,
+  user: { select: { email: true } },
   isActive: true,
   sortOrder: true,
   workingHours: {
@@ -62,6 +63,7 @@ export function toAdminBarber(
   row: PublicRow & {
     isActive: boolean;
     sortOrder: number;
+    user: { email: string } | null;
     workingHours: AdminBarber['workingHours'];
     timeOff: {
       id: string;
@@ -76,6 +78,7 @@ export function toAdminBarber(
     isActive: row.isActive,
     sortOrder: row.sortOrder,
     experienceSince: row.experienceSince,
+    accountEmail: row.user?.email ?? null,
     workingHours: row.workingHours,
     timeOff: row.timeOff.map((t) => ({
       id: t.id,

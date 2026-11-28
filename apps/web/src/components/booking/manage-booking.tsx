@@ -281,6 +281,7 @@ function Reschedule({
         serviceId={booking.service.id}
         date={date}
         barberId={booking.barber.id}
+        manageToken={token}
         value={slot?.startsAt ?? null}
         onChange={setSlot}
         labelledBy={`${ids}-date`}

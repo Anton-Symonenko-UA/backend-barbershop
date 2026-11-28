@@ -10,6 +10,7 @@ const items: { href: string; label: string; roles: Role[] }[] = [
   { href: '/admin/barbers', label: 'Майстри й графік', roles: ['ADMIN', 'BARBER'] },
   { href: '/admin/services', label: 'Послуги', roles: ['ADMIN'] },
   { href: '/admin/reviews', label: 'Відгуки', roles: ['ADMIN'] },
+  { href: '/admin/account', label: 'Пароль', roles: ['ADMIN', 'BARBER'] },
 ];
 
 export function AdminNav({ role }: { role: Role }) {

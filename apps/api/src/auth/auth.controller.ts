@@ -4,6 +4,7 @@ import {
   HttpCode,
   Post,
   UnauthorizedException,
+  ForbiddenException,
   Body,
 } from '@nestjs/common';
 import { CurrentUser, Public, TokenService } from '@nestjs/authentication';
@@ -11,6 +12,8 @@ import { Can } from '@nestjs/authorization';
 import { Throttle } from '@nestjs/throttler';
 import {
   loginSchema,
+  passwordChangeSchema,
+  type PasswordChangeInput,
   type AuthToken,
   type LoginInput,
   type Me,
@@ -40,6 +43,22 @@ export class AuthController {
       method: 'password',
     });
     return { accessToken, expiresIn };
+  }
+
+  @Post('password')
+  @HttpCode(204)
+  @Can(StaffPolicy, 'staff')
+  @Throttle({ default: { limit: 5, ttl: 15 * 60_000 } })
+  async changePassword(
+    @CurrentUser() user: StaffUser,
+    @Body({ schema: passwordChangeSchema }) body: PasswordChangeInput,
+  ): Promise<void> {
+    const ok = await this.credentials.changePassword(
+      user.id,
+      body.currentPassword,
+      body.newPassword,
+    );
+    if (!ok) throw new ForbiddenException('Поточний пароль невірний');
   }
 
   @Get('me')

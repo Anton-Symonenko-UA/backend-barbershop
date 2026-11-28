@@ -10,6 +10,25 @@ export class CredentialsService {
     private readonly passwordHasher: PasswordHasher,
   ) {}
 
+  /** Зміна власного пароля: спершу перевіряємо поточний. */
+  async changePassword(
+    userId: string,
+    current: string,
+    next: string,
+  ): Promise<boolean> {
+    const found = await this.users.findCredentialsById(userId);
+    const valid = await this.passwordHasher.verify(
+      current,
+      found?.passwordHash,
+    );
+    if (!valid || !found) return false;
+    await this.users.updatePasswordHash(
+      userId,
+      await this.passwordHasher.hash(next),
+    );
+    return true;
+  }
+
   /** Користувач або null, якщо email чи пароль невірні. */
   async verify(email: string, password: string): Promise<StaffUser | null> {
     const found = await this.users.findCredentials(email);

@@ -115,8 +115,16 @@ export interface AdminBarber extends PublicBarber {
   isActive: boolean;
   sortOrder: number;
   experienceSince: number | null;
+  /** Email входу в адмінку, якщо майстру створено акаунт */
+  accountEmail: string | null;
   workingHours: { weekday: number; startMin: number; endMin: number }[];
   timeOff: { id: string; startsAt: string; endsAt: string; reason: string | null }[];
+}
+
+export interface TimeOffResult {
+  barber: AdminBarber;
+  /** Активні записи, що потрапили на ці вихідні: їх треба перенести вручну */
+  conflictingBookings: number;
 }
 
 export interface AdminReview extends PublicReview {

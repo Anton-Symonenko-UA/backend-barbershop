@@ -15,6 +15,9 @@ import { Can } from '@nestjs/authorization';
 import {
   barberUpdateSchema,
   barberUpsertSchema,
+  staffAccountSchema,
+  type StaffAccountInput,
+  type TimeOffResult,
   timeOffCreateSchema,
   workingHoursSchema,
   type AdminBarber,
@@ -77,8 +80,17 @@ export class AdminBarbersController {
   addTimeOff(
     @Param('id', { schema: idParam }) id: string,
     @Body({ schema: timeOffCreateSchema }) body: TimeOffCreateInput,
-  ): Promise<AdminBarber> {
+  ): Promise<TimeOffResult> {
     return this.barbers.addTimeOff(id, body);
+  }
+
+  @Put(':id/account')
+  @Can(StaffPolicy, 'manage')
+  setAccount(
+    @Param('id', { schema: idParam }) id: string,
+    @Body({ schema: staffAccountSchema }) body: StaffAccountInput,
+  ): Promise<AdminBarber> {
+    return this.barbers.setAccount(id, body);
   }
 
   @Delete(':id/time-off/:timeOffId')

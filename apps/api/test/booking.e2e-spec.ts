@@ -88,6 +88,7 @@ describe('Booking flow (e2e)', () => {
     await prisma.customer.deleteMany({
       where: { name: { startsWith: 'E2E' } },
     });
+    await prisma.timeOff.deleteMany({ where: { barberId: { in: barberIds } } });
     await prisma.user.deleteMany({ where: { email: { startsWith: run } } });
     await prisma.barber.deleteMany({ where: { id: { in: barberIds } } });
     await prisma.service.deleteMany({ where: { slug: { startsWith: run } } });
@@ -333,6 +334,84 @@ describe('Booking flow (e2e)', () => {
         })
         .auth(adminToken, { type: 'bearer' })
         .expect(201);
+    });
+
+    it('lets staff book a phone client, still refusing overlaps', async () => {
+      const startsAt = new Date(`${addDays(date, 2)}T15:00:00Z`).toISOString();
+      const body = {
+        barberId: barberA,
+        serviceId,
+        startsAt,
+        customerName: 'E2E Дзвінок',
+        customerPhone: '067 000 03 01',
+      };
+      const created = await http
+        .post('/api/admin/bookings')
+        .send(body)
+        .auth(barberToken, { type: 'bearer' })
+        .expect(201);
+      expect(created.body.status).toBe('CONFIRMED');
+      await http
+        .post('/api/admin/bookings')
+        .send({ ...body, customerPhone: '067 000 03 02' })
+        .auth(adminToken, { type: 'bearer' })
+        .expect(409);
+      // Майстер не може записати клієнта до іншого майстра
+      await http
+        .post('/api/admin/bookings')
+        .send({ ...body, barberId: barberB })
+        .auth(barberToken, { type: 'bearer' })
+        .expect(403);
+    });
+
+    it('counts bookings that fall into new time off', async () => {
+      const res = await http
+        .post(`/api/admin/barbers/${barberA}/time-off`)
+        .send({
+          startsAt: new Date(`${addDays(date, 2)}T00:00:00Z`).toISOString(),
+          endsAt: new Date(`${addDays(date, 3)}T00:00:00Z`).toISOString(),
+        })
+        .auth(adminToken, { type: 'bearer' })
+        .expect(201);
+      expect(res.body.conflictingBookings).toBe(1);
+    });
+
+    it('creates a sign-in for a barber, who can then change the password', async () => {
+      const email = `${run}-new@example.com`;
+      const res = await http
+        .put(`/api/admin/barbers/${barberB}/account`)
+        .send({ email, password: 'first-pass-123' })
+        .auth(adminToken, { type: 'bearer' })
+        .expect(200);
+      expect(res.body.accountEmail).toBe(email);
+      await http
+        .put(`/api/admin/barbers/${barberB}/account`)
+        .send({ email, password: 'first-pass-123' })
+        .auth(barberToken, { type: 'bearer' })
+        .expect(403);
+
+      const login = await http
+        .post('/api/auth/login')
+        .send({ email, password: 'first-pass-123' })
+        .expect(200);
+      const token = login.body.accessToken;
+      await http
+        .post('/api/auth/password')
+        .send({ currentPassword: 'wrong-pass', newPassword: 'second-pass-123' })
+        .auth(token, { type: 'bearer' })
+        .expect(403);
+      await http
+        .post('/api/auth/password')
+        .send({
+          currentPassword: 'first-pass-123',
+          newPassword: 'second-pass-123',
+        })
+        .auth(token, { type: 'bearer' })
+        .expect(204);
+      await http
+        .post('/api/auth/login')
+        .send({ email, password: 'second-pass-123' })
+        .expect(200);
     });
 
     it('does not allow reviving a cancelled booking', async () => {

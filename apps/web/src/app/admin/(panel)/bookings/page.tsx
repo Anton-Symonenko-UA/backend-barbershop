@@ -1,12 +1,21 @@
-import { addDays, utcToZoned, type AdminBarber, type AdminBooking } from '@barbershop/shared';
+import {
+  addDays,
+  utcToZoned,
+  type AdminBarber,
+  type AdminBooking,
+  type AdminService,
+} from '@barbershop/shared';
 import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { cn } from 'cn';
+import { ActionForm } from '@/components/admin/action-form';
+import { AdminField, inputClass } from '@/components/admin/field';
 import { STATUS_LABEL, StatusSelect } from '@/components/admin/status-select';
 import { buttonVariants } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { createStaffBooking } from '@/lib/admin/actions';
 import { adminApi } from '@/lib/admin/session';
 import { formatDate, formatPrice, formatTime, localDateToInstant } from '@/lib/format';
 
@@ -33,9 +42,10 @@ async function Day({ searchParams }: Pick<PageProps<'/admin/bookings'>, 'searchP
 
   const q = new URLSearchParams({ from: date, to: date });
   if (barberId) q.set('barberId', barberId);
-  const [bookings, barbers] = await Promise.all([
+  const [bookings, barbers, services] = await Promise.all([
     adminApi<AdminBooking[]>(`/admin/bookings?${q}`),
     adminApi<AdminBarber[]>('/admin/barbers'),
+    adminApi<AdminService[]>('/admin/services'),
   ]);
 
   const link = (d: string, b = barberId) => {
@@ -110,6 +120,72 @@ async function Day({ searchParams }: Pick<PageProps<'/admin/bookings'>, 'searchP
           </button>
         </form>
       </div>
+
+      <details className="border-primary/40 rounded-xl border border-dashed">
+        <summary className="text-primary cursor-pointer list-none p-4 font-semibold">
+          + Записати клієнта (дзвінок або «з вулиці»)
+        </summary>
+        <ActionForm
+          action={createStaffBooking}
+          submitLabel="Створити запис"
+          className="grid gap-4 px-4 pb-4"
+          resetOnSuccess
+        >
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <AdminField label="Майстер">
+              <select
+                name="barberId"
+                required
+                defaultValue={barberId ?? barbers[0]?.id}
+                className={inputClass}
+              >
+                {barbers.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.name}
+                  </option>
+                ))}
+              </select>
+            </AdminField>
+            <AdminField label="Послуга">
+              <select name="serviceId" required className={inputClass}>
+                {services
+                  .filter((s) => s.isActive)
+                  .map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name} · {s.durationMin} хв
+                    </option>
+                  ))}
+              </select>
+            </AdminField>
+            <AdminField label="Дата">
+              <input type="date" name="date" required defaultValue={date} className={inputClass} />
+            </AdminField>
+            <AdminField label="Час">
+              <input type="time" name="time" required step={300} className={inputClass} />
+            </AdminField>
+            <AdminField label="Ім’я клієнта">
+              <input name="customerName" required autoComplete="off" className={inputClass} />
+            </AdminField>
+            <AdminField label="Телефон">
+              <input
+                name="customerPhone"
+                type="tel"
+                required
+                defaultValue="+380 "
+                autoComplete="off"
+                className={inputClass}
+              />
+            </AdminField>
+            <AdminField label="Коментар" className="lg:col-span-2">
+              <input name="comment" maxLength={500} className={inputClass} />
+            </AdminField>
+          </div>
+          <p className="text-muted-foreground text-xs">
+            Робочі години тут не перевіряються, лише перетин з іншими записами майстра. Клієнт
+            отримає SMS з посиланням на запис, якщо SMS увімкнені.
+          </p>
+        </ActionForm>
+      </details>
 
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Stat label="Записів" value={String(active.length)} />

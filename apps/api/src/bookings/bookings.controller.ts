@@ -1,5 +1,6 @@
 import {
   Body,
+  Header,
   Controller,
   Get,
   HttpCode,
@@ -12,7 +13,11 @@ import { CurrentUser, Public } from '@nestjs/authentication';
 import { Can } from '@nestjs/authorization';
 import { Throttle } from '@nestjs/throttler';
 import {
+  adminBookingCreateSchema,
   adminBookingsQuerySchema,
+  localDateQuerySchema,
+  type AdminBookingCreateInput,
+  type Availability,
   bookingCreateSchema,
   bookingRescheduleSchema,
   bookingStatusUpdateSchema,
@@ -52,6 +57,16 @@ export class BookingsController {
     return this.bookings.findByToken(token);
   }
 
+  @Get('manage/:token/availability')
+  @Header('Cache-Control', 'no-store')
+  @Throttle({ default: { limit: 60, ttl: 60_000 } })
+  availability(
+    @Param('token', { schema: manageTokenSchema }) token: string,
+    @Query({ schema: localDateQuerySchema }) query: { date: string },
+  ): Promise<Availability> {
+    return this.bookings.availabilityForToken(token, query.date);
+  }
+
   @Post('manage/:token/cancel')
   @HttpCode(200)
   @Throttle({ default: { limit: 10, ttl: 10 * 60_000 } })
@@ -83,6 +98,15 @@ export class AdminBookingsController {
     @Query({ schema: adminBookingsQuerySchema }) query: AdminBookingsQuery,
   ): Promise<AdminBooking[]> {
     return this.bookings.listForStaff(user, query);
+  }
+
+  @Post()
+  @Can(StaffPolicy, 'staff')
+  create(
+    @CurrentUser() user: StaffUser,
+    @Body({ schema: adminBookingCreateSchema }) body: AdminBookingCreateInput,
+  ): Promise<AdminBooking> {
+    return this.bookings.createByStaff(user, body);
   }
 
   @Patch(':id/status')

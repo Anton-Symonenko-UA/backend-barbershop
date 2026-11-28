@@ -2,6 +2,10 @@
 
 import {
   BOOKING_STATUSES,
+  adminBookingCreateSchema,
+  passwordChangeSchema,
+  staffAccountSchema,
+  type TimeOffResult,
   barberUpdateSchema,
   loginSchema,
   serviceUpsertSchema,
@@ -21,7 +25,7 @@ import { adminApi, clearAdminToken, setAdminToken } from './session';
 // Server Actions адмінки. Кожна сама перевіряє вхід (zod) і авторизується токеном
 // із cookie: права перевіряє API, тут лише передаємо запит і оновлюємо кеш сторінок.
 
-export type ActionState = { ok: boolean; message: string } | null;
+export type ActionState = { ok: boolean; message: string; warning?: boolean } | null;
 
 const fail = (e: unknown): ActionState => ({
   ok: false,
@@ -89,6 +93,72 @@ export async function setBookingStatus(id: string, status: BookingStatus): Promi
   }
   refresh();
   return { ok: true, message: 'Статус оновлено' };
+}
+
+export async function createStaffBooking(_: ActionState, fd: FormData): Promise<ActionState> {
+  const date = str(fd, 'date');
+  const time = str(fd, 'time');
+  if (!date || !time) return { ok: false, message: 'Вкажіть дату й час' };
+  const parsed = adminBookingCreateSchema.safeParse({
+    barberId: fd.get('barberId'),
+    serviceId: fd.get('serviceId'),
+    startsAt: zonedToUtc(date, toMinutes(time)).toISOString(),
+    customerName: fd.get('customerName'),
+    customerPhone: fd.get('customerPhone'),
+    comment: str(fd, 'comment') ?? undefined,
+    status: fd.get('status') === 'PENDING' ? 'PENDING' : 'CONFIRMED',
+  });
+  if (!parsed.success) return issues(parsed.error);
+  try {
+    await adminApi('/admin/bookings', { method: 'POST', body: JSON.stringify(parsed.data) });
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 409) {
+      return { ok: false, message: 'Цей час перетинається з іншим записом майстра' };
+    }
+    return fail(e);
+  }
+  refresh();
+  return { ok: true, message: 'Запис створено' };
+}
+
+// ---------- Обліковий запис ----------
+
+export async function changePassword(_: ActionState, fd: FormData): Promise<ActionState> {
+  if (fd.get('newPassword') !== fd.get('repeatPassword')) {
+    return { ok: false, message: 'Нові паролі не збігаються' };
+  }
+  const parsed = passwordChangeSchema.safeParse({
+    currentPassword: fd.get('currentPassword'),
+    newPassword: fd.get('newPassword'),
+  });
+  if (!parsed.success) return issues(parsed.error);
+  try {
+    await adminApi('/auth/password', { method: 'POST', body: JSON.stringify(parsed.data) });
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 403)
+      return { ok: false, message: 'Поточний пароль невірний' };
+    return fail(e);
+  }
+  return { ok: true, message: 'Пароль змінено' };
+}
+
+export async function setStaffAccount(_: ActionState, fd: FormData): Promise<ActionState> {
+  const barberId = String(fd.get('barberId'));
+  const parsed = staffAccountSchema.safeParse({
+    email: fd.get('email'),
+    password: fd.get('password'),
+  });
+  if (!parsed.success) return issues(parsed.error);
+  try {
+    await adminApi(`/admin/barbers/${encodeURIComponent(barberId)}/account`, {
+      method: 'PUT',
+      body: JSON.stringify(parsed.data),
+    });
+  } catch (e) {
+    return fail(e);
+  }
+  refresh();
+  return { ok: true, message: 'Вхід для майстра збережено. Передайте йому пароль особисто.' };
 }
 
 // ---------- Послуги ----------
@@ -187,16 +257,27 @@ export async function addTimeOff(_: ActionState, fd: FormData): Promise<ActionSt
     reason: str(fd, 'reason') ?? undefined,
   });
   if (!parsed.success) return issues(parsed.error);
+  let result: TimeOffResult;
   try {
-    await adminApi(`/admin/barbers/${encodeURIComponent(barberId)}/time-off`, {
-      method: 'POST',
-      body: JSON.stringify(parsed.data),
-    });
+    result = await adminApi<TimeOffResult>(
+      `/admin/barbers/${encodeURIComponent(barberId)}/time-off`,
+      {
+        method: 'POST',
+        body: JSON.stringify(parsed.data),
+      },
+    );
   } catch (e) {
     return fail(e);
   }
   refresh();
-  return { ok: true, message: 'Вихідні додано' };
+  const n = result.conflictingBookings;
+  return n > 0
+    ? {
+        ok: true,
+        warning: true,
+        message: `Вихідні додано, але на ці дні вже є записи (${n}). Зв’яжіться з клієнтами й перенесіть їх.`,
+      }
+    : { ok: true, message: 'Вихідні додано' };
 }
 
 export async function removeTimeOff(barberId: string, timeOffId: string): Promise<ActionState> {

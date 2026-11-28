@@ -27,12 +27,24 @@ const PARTS = [
   { label: 'Вечір', until: 24 * 60 },
 ];
 
-export function useAvailability(serviceId: string | null, date: string | null, barberId?: string) {
+export function useAvailability(
+  serviceId: string | null,
+  date: string | null,
+  barberId?: string,
+  manageToken?: string,
+) {
   return useQuery({
-    queryKey: ['availability', serviceId, date, barberId ?? 'any'],
+    queryKey: ['availability', serviceId, date, barberId ?? 'any', manageToken ? 'own' : 'public'],
     enabled: Boolean(serviceId && date),
     staleTime: 30_000,
     queryFn: ({ signal }) => {
+      // При перенесенні питаємо за токеном: тоді власний час запису теж вважається вільним
+      if (manageToken) {
+        return api<Availability>(
+          `/bookings/manage/${manageToken}/availability?${new URLSearchParams({ date: date! })}`,
+          { signal },
+        );
+      }
       const q = new URLSearchParams({ serviceId: serviceId!, date: date! });
       if (barberId) q.set('barberId', barberId);
       return api<Availability>(`/availability?${q}`, { signal });
@@ -97,6 +109,7 @@ export function SlotPicker({
   value,
   onChange,
   labelledBy,
+  manageToken,
 }: {
   serviceId: string;
   date: string;
@@ -104,8 +117,14 @@ export function SlotPicker({
   value: string | null;
   onChange: (slot: AvailabilitySlot) => void;
   labelledBy: string;
+  manageToken?: string;
 }) {
-  const { data, isPending, isError, error, refetch } = useAvailability(serviceId, date, barberId);
+  const { data, isPending, isError, error, refetch } = useAvailability(
+    serviceId,
+    date,
+    barberId,
+    manageToken,
+  );
 
   if (isPending) {
     return (

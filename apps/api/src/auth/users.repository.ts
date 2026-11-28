@@ -27,6 +27,14 @@ export class UsersRepository {
     return row && { user: toUser(row), passwordHash: row.passwordHash };
   }
 
+  async findCredentialsById(id: string) {
+    const row = await this.prisma.user.findUnique({
+      where: { id },
+      select: { ...select, passwordHash: true },
+    });
+    return row && { user: toUser(row), passwordHash: row.passwordHash };
+  }
+
   async updatePasswordHash(id: string, passwordHash: string) {
     await this.prisma.user.update({ where: { id }, data: { passwordHash } });
   }

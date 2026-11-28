@@ -82,6 +82,33 @@ export const adminBookingsQuerySchema = z.object({
 });
 export type AdminBookingsQuery = z.infer<typeof adminBookingsQuerySchema>;
 
+// Запис з адмінки: телефонний дзвінок або клієнт «з вулиці»
+export const adminBookingCreateSchema = z.object({
+  barberId: id,
+  serviceId: id,
+  startsAt: z.iso.datetime({ offset: true, error: 'Вкажіть час' }),
+  customerName: z.string().trim().min(2, 'Вкажіть ім’я').max(80),
+  customerPhone: phoneSchema,
+  comment: z.string().trim().max(500).optional(),
+  status: z.enum(['PENDING', 'CONFIRMED']).default('CONFIRMED'),
+});
+export type AdminBookingCreateInput = z.infer<typeof adminBookingCreateSchema>;
+
+// Вхід для майстра: створює або оновлює його акаунт
+export const staffAccountSchema = z.object({
+  email: z.email('Невірний email').trim().toLowerCase(),
+  password: z.string().min(10, 'Пароль щонайменше 10 символів').max(200),
+});
+export type StaffAccountInput = z.infer<typeof staffAccountSchema>;
+
+export const passwordChangeSchema = z.object({
+  currentPassword: z.string().min(1).max(200),
+  newPassword: z.string().min(10, 'Пароль щонайменше 10 символів').max(200),
+});
+export type PasswordChangeInput = z.infer<typeof passwordChangeSchema>;
+
+export const localDateQuerySchema = z.object({ date: localDate });
+
 export const bookingStatusUpdateSchema = z.object({
   status: z.enum(BOOKING_STATUSES),
 });

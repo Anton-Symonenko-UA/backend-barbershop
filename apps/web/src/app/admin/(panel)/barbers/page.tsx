@@ -10,7 +10,13 @@ import { Suspense } from 'react';
 import { ActionButton, ActionForm } from '@/components/admin/action-form';
 import { AdminField, inputClass } from '@/components/admin/field';
 import { Skeleton } from '@/components/ui/skeleton';
-import { addTimeOff, removeTimeOff, saveBarber, saveHours } from '@/lib/admin/actions';
+import {
+  addTimeOff,
+  removeTimeOff,
+  saveBarber,
+  saveHours,
+  setStaffAccount,
+} from '@/lib/admin/actions';
 import { adminApi, getMe } from '@/lib/admin/session';
 import { formatShortDate } from '@/lib/format';
 
@@ -179,7 +185,8 @@ function BarberCard({
             </AdminField>
           </ActionForm>
           <p className="text-muted-foreground mt-3 text-xs">
-            Наявні записи на ці дні не скасовуються автоматично: перевірте їх у розділі «Записи».
+            Наявні записи на ці дні не скасовуються автоматично: після збереження ви побачите,
+            скільки їх потрапило на вихідні.
           </p>
         </div>
       </div>
@@ -190,6 +197,45 @@ function BarberCard({
             Профіль і послуги
           </summary>
           <ProfileForm barber={barber} services={services} />
+        </details>
+      )}
+      {me.role === 'ADMIN' && (
+        <details className="mt-4">
+          <summary className="text-primary cursor-pointer text-sm font-semibold">
+            Вхід в адмінку{' '}
+            <span className="text-muted-foreground font-normal">
+              · {barber.accountEmail ?? 'не створено'}
+            </span>
+          </summary>
+          <ActionForm action={setStaffAccount} className="grid gap-4 p-4" resetOnSuccess>
+            <input type="hidden" name="barberId" value={barber.id} />
+            <p className="text-muted-foreground text-sm">
+              Майстер бачитиме лише свої записи й зможе керувати своїм графіком.
+              {barber.accountEmail && ' Новий пароль замінить старий.'}
+            </p>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <AdminField label="Email">
+                <input
+                  name="email"
+                  type="email"
+                  required
+                  autoComplete="off"
+                  defaultValue={barber.accountEmail ?? ''}
+                  className={inputClass}
+                />
+              </AdminField>
+              <AdminField label="Пароль (від 10 символів)">
+                <input
+                  name="password"
+                  type="password"
+                  required
+                  minLength={10}
+                  autoComplete="new-password"
+                  className={inputClass}
+                />
+              </AdminField>
+            </div>
+          </ActionForm>
         </details>
       )}
     </section>

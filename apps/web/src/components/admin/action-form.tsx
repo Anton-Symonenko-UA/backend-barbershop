@@ -26,7 +26,8 @@ export function ActionForm({
   useEffect(() => {
     if (!state) return;
     if (state.ok) {
-      toast.success(state.message);
+      if (state.warning) toast.warning(state.message, { duration: 10_000 });
+      else toast.success(state.message);
       if (resetOnSuccess) ref.current?.reset();
     } else {
       toast.error(state.message);
