@@ -376,7 +376,13 @@ export function BookingWizard({
             ) : (
               <ArrowRightIcon aria-hidden className="size-4" />
             )}
-            {submit.isPending ? 'Записуємо…' : 'Підтвердити запис'}
+            {submit.isPending
+              ? 'Записуємо…'
+              : !service
+                ? 'Оберіть послугу'
+                : !slot
+                  ? 'Оберіть дату й час'
+                  : 'Підтвердити запис'}
           </Button>
           <p className="text-tan-muted text-sm">
             Оплата в барбершопі. Скасувати чи перенести можна за посиланням після запису.
