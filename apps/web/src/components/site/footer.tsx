@@ -1,10 +1,10 @@
 import { ArrowUpRightIcon } from 'lucide-react';
 import Link from 'next/link';
+import { Suspense } from 'react';
 import { nav, site } from '@/config/site';
 import { getServices } from '@/lib/data';
 
-export async function Footer() {
-  const services = await getServices();
+export function Footer() {
   const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${site.geo.lat},${site.geo.lng}`;
 
   return (
@@ -65,15 +65,10 @@ export async function Footer() {
 
         <nav aria-label="Послуги">
           <p className="eyebrow text-muted-foreground">Послуги</p>
-          <ul className="mt-5 grid gap-2">
-            {services.slice(0, 6).map((s) => (
-              <li key={s.id}>
-                <Link href={`/services/${s.slug}`} className="hover:text-primary">
-                  {s.name}
-                </Link>
-              </li>
-            ))}
-          </ul>
+          {/* Прайс підвантажується окремо, щоб не тримати рендер усієї сторінки */}
+          <Suspense fallback={<ul className="mt-5 grid gap-2" aria-busy="true" />}>
+            <FooterServices />
+          </Suspense>
         </nav>
 
         <nav aria-label="Навігація в підвалі">
@@ -117,5 +112,20 @@ export async function Footer() {
         </div>
       </div>
     </footer>
+  );
+}
+
+async function FooterServices() {
+  const services = await getServices();
+  return (
+    <ul className="mt-5 grid gap-2">
+      {services.slice(0, 6).map((s) => (
+        <li key={s.id}>
+          <Link href={`/services/${s.slug}`} className="hover:text-primary">
+            {s.name}
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }

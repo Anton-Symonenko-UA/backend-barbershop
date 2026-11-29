@@ -29,6 +29,14 @@ async function post<T>(path: string, body: unknown) {
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     const raw = (data as { message?: string | string[] }).message;
+    // Збої сервера не показуємо сирими («Internal server error»)
+    if (res.status >= 500 && res.status !== 503) {
+      return {
+        ok: false as const,
+        status: res.status,
+        message: 'Сервер тимчасово недоступний. Спробуйте за хвилину.',
+      };
+    }
     const message =
       res.status === 429 && !raw
         ? 'Забагато спроб. Зачекайте кілька хвилин.'

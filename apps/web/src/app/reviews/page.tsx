@@ -1,8 +1,10 @@
 import type { Metadata } from 'next';
+import { Suspense } from 'react';
 import { JsonLd } from '@/components/site/json-ld';
 import { PageContainer, PageShell } from '@/components/site/page-shell';
 import { ReviewForm } from '@/components/site/review-form';
 import { ReviewCard, Stars } from '@/components/site/reviews';
+import { Skeleton } from '@/components/ui/skeleton';
 import { site } from '@/config/site';
 import { getBarbers, getReviews } from '@/lib/data';
 import { barberShopJsonLd } from '@/lib/json-ld';
@@ -13,7 +15,23 @@ export const metadata: Metadata = {
   alternates: { canonical: '/reviews' },
 };
 
-export default async function ReviewsPage() {
+export default function ReviewsPage() {
+  return (
+    <Suspense
+      fallback={
+        <PageShell>
+          <PageContainer>
+            <Skeleton className="h-96 rounded-2xl" />
+          </PageContainer>
+        </PageShell>
+      }
+    >
+      <Content />
+    </Suspense>
+  );
+}
+
+async function Content() {
   const [reviews, barbers] = await Promise.all([getReviews(), getBarbers()]);
   return (
     <PageShell>

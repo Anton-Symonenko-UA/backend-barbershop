@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { Suspense } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -8,6 +9,7 @@ import { JsonLd } from '@/components/site/json-ld';
 import { PageContainer, PageShell } from '@/components/site/page-shell';
 import { ReviewCard } from '@/components/site/reviews';
 import { buttonVariants } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
 import { site } from '@/config/site';
 import { getBarbers, getReviews, getServices } from '@/lib/data';
 import { formatPrice, pluralYears } from '@/lib/format';
@@ -34,7 +36,24 @@ export async function generateMetadata({
   };
 }
 
-export default async function BarberPage({ params }: PageProps<'/barbers/[slug]'>) {
+// params читаються всередині Suspense: відомі slug-и пререндеряться, нові стрімляться
+export default function BarberPage({ params }: PageProps<'/barbers/[slug]'>) {
+  return (
+    <Suspense
+      fallback={
+        <PageShell>
+          <PageContainer>
+            <Skeleton className="h-96 rounded-2xl" />
+          </PageContainer>
+        </PageShell>
+      }
+    >
+      <Content params={params} />
+    </Suspense>
+  );
+}
+
+async function Content({ params }: Pick<PageProps<'/barbers/[slug]'>, 'params'>) {
   const { slug } = await params;
   const [barber, services, reviews] = await Promise.all([
     findBarber(slug),

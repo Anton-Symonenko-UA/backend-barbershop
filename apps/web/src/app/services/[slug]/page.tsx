@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { Suspense } from 'react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowRightIcon, ClockIcon } from 'lucide-react';
@@ -6,6 +7,7 @@ import { cn } from 'cn';
 import { JsonLd } from '@/components/site/json-ld';
 import { PageContainer, PageShell } from '@/components/site/page-shell';
 import { buttonVariants } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
 import { site } from '@/config/site';
 import { getBarbers, getServices } from '@/lib/data';
 import { formatPrice } from '@/lib/format';
@@ -31,7 +33,24 @@ export async function generateMetadata({
   };
 }
 
-export default async function ServicePage({ params }: PageProps<'/services/[slug]'>) {
+// params читаються всередині Suspense: відомі slug-и пререндеряться, нові стрімляться
+export default function ServicePage({ params }: PageProps<'/services/[slug]'>) {
+  return (
+    <Suspense
+      fallback={
+        <PageShell>
+          <PageContainer>
+            <Skeleton className="h-96 rounded-2xl" />
+          </PageContainer>
+        </PageShell>
+      }
+    >
+      <Content params={params} />
+    </Suspense>
+  );
+}
+
+async function Content({ params }: Pick<PageProps<'/services/[slug]'>, 'params'>) {
   const { slug } = await params;
   const [service, services, barbers] = await Promise.all([
     findService(slug),
