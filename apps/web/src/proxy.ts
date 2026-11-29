@@ -1,18 +1,34 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import { ADMIN_COOKIE, CUSTOMER_COOKIE } from '@/lib/session-cookies';
 
-// Оптимістична перевірка: без cookie персоналу одразу на сторінку входу.
+// Оптимістична перевірка: без cookie сесії одразу на сторінку входу.
 // Справжню перевірку токена й ролі робить API на кожен запит.
 export function proxy(request: NextRequest) {
-  const { pathname } = request.nextUrl;
-  if (pathname.startsWith('/admin/login')) return NextResponse.next();
-  if (!request.cookies.has('kremen_admin')) {
-    const url = new URL('/admin/login', request.url);
-    if (pathname !== '/admin') url.searchParams.set('next', pathname);
+  const { pathname, search } = request.nextUrl;
+  const toLogin = (params: Record<string, string>) => {
+    const url = new URL('/login', request.url);
+    for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
     return NextResponse.redirect(url);
+  };
+
+  // Стара адреса входу для персоналу
+  if (pathname.startsWith('/admin/login')) {
+    const next = request.nextUrl.searchParams.get('next');
+    return toLogin({ as: 'staff', ...(next ? { next } : {}) });
+  }
+  if (pathname.startsWith('/admin') && !request.cookies.has(ADMIN_COOKIE)) {
+    return toLogin({ as: 'staff', ...(pathname !== '/admin' ? { next: pathname + search } : {}) });
+  }
+  if (
+    pathname.startsWith('/account') &&
+    !pathname.startsWith('/account/api') &&
+    !request.cookies.has(CUSTOMER_COOKIE)
+  ) {
+    return toLogin({ next: '/account' });
   }
   return NextResponse.next();
 }
 
 export const config = {
-  matcher: ['/admin', '/admin/:path*'],
+  matcher: ['/admin', '/admin/:path*', '/account', '/account/:path*'],
 };

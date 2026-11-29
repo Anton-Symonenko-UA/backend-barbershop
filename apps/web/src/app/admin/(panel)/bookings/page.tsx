@@ -8,6 +8,7 @@ import {
 import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { connection } from 'next/server';
 import { Suspense } from 'react';
 import { cn } from 'cn';
 import { ActionForm } from '@/components/admin/action-form';
@@ -36,6 +37,8 @@ const isDate = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{
 
 async function Day({ searchParams }: Pick<PageProps<'/admin/bookings'>, 'searchParams'>) {
   const sp = await searchParams;
+  // «Сьогодні» залежить від моменту запиту: рахуємо на кожен запит, а не під час пререндеру
+  await connection();
   const today = utcToZoned(new Date()).date;
   const date = isDate(sp.date) ? sp.date : today;
   const barberId = typeof sp.barber === 'string' && sp.barber ? sp.barber : undefined;

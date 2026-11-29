@@ -10,7 +10,7 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
-import { api, errorMessage } from '@/lib/api';
+import { api, errorMessage, request } from '@/lib/api';
 import { formatTime, localDateToInstant } from '@/lib/format';
 import { Choice } from './choice';
 
@@ -27,29 +27,30 @@ const PARTS = [
   { label: 'Вечір', until: 24 * 60 },
 ];
 
-export function useAvailability(
-  serviceId: string | null,
-  date: string | null,
+export function availabilityQuery(
+  serviceId: string,
+  date: string,
   barberId?: string,
-  manageToken?: string,
+  availabilityBase?: string,
 ) {
-  return useQuery({
-    queryKey: ['availability', serviceId, date, barberId ?? 'any', manageToken ? 'own' : 'public'],
-    enabled: Boolean(serviceId && date),
+  return {
+    queryKey: ['availability', serviceId, date, barberId ?? 'any', availabilityBase ?? 'public'],
     staleTime: 30_000,
-    queryFn: ({ signal }) => {
-      // При перенесенні питаємо за токеном: тоді власний час запису теж вважається вільним
-      if (manageToken) {
-        return api<Availability>(
-          `/bookings/manage/${manageToken}/availability?${new URLSearchParams({ date: date! })}`,
-          { signal },
+    queryFn: ({ signal }: { signal: AbortSignal }) => {
+      // При перенесенні питаємо від імені запису: тоді його власний час теж вважається вільним
+      if (availabilityBase) {
+        return request<Availability>(
+          `${availabilityBase}/availability?${new URLSearchParams({ date })}`,
+          {
+            signal,
+          },
         );
       }
-      const q = new URLSearchParams({ serviceId: serviceId!, date: date! });
+      const q = new URLSearchParams({ serviceId, date });
       if (barberId) q.set('barberId', barberId);
       return api<Availability>(`/availability?${q}`, { signal });
     },
-  });
+  };
 }
 
 /** Наступні дні для вибору (за київським часом). */
@@ -109,7 +110,7 @@ export function SlotPicker({
   value,
   onChange,
   labelledBy,
-  manageToken,
+  availabilityBase,
 }: {
   serviceId: string;
   date: string;
@@ -117,13 +118,10 @@ export function SlotPicker({
   value: string | null;
   onChange: (slot: AvailabilitySlot) => void;
   labelledBy: string;
-  manageToken?: string;
+  availabilityBase?: string;
 }) {
-  const { data, isPending, isError, error, refetch } = useAvailability(
-    serviceId,
-    date,
-    barberId,
-    manageToken,
+  const { data, isPending, isError, error, refetch } = useQuery(
+    availabilityQuery(serviceId, date, barberId, availabilityBase),
   );
 
   if (isPending) {

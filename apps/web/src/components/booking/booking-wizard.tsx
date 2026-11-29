@@ -4,6 +4,7 @@ import {
   bookingCreateSchema,
   type AvailabilitySlot,
   type BookingCreated,
+  type CustomerProfile,
   type PublicBarber,
   type PublicService,
 } from '@barbershop/shared';
@@ -11,6 +12,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ArrowRightIcon, Loader2Icon, PhoneIcon } from 'lucide-react';
 import Image from 'next/image';
+import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
@@ -24,10 +26,10 @@ import { Textarea } from '@/components/ui/textarea';
 import { site } from '@/config/site';
 import { ApiError, api, errorMessage } from '@/lib/api';
 import { track } from '@/lib/analytics';
-import { groupByCategory } from '@/lib/group';
 import { formatDateTime, formatPrice } from '@/lib/format';
-import { Choice, StepTitle } from './choice';
-import { DatePicker, SlotPicker, useDays } from './slot-picker';
+import { groupByCategory } from '@/lib/group';
+import { Choice } from './choice';
+import { DatePicker, SlotPicker, availabilityQuery, useDays } from './slot-picker';
 
 const ANY = 'any';
 
@@ -39,12 +41,18 @@ const contactSchema = bookingCreateSchema.pick({
 });
 type Contact = z.infer<typeof contactSchema>;
 
+/**
+ * Запис у кілька кліків: кроки відкриваються по черзі, обрані згортаються в один рядок,
+ * майстер за замовчуванням «будь-хто», найближчий вільний день обирається сам.
+ */
 export function BookingWizard({
   services,
   barbers,
+  customer,
 }: {
   services: PublicService[];
   barbers: PublicBarber[];
+  customer: CustomerProfile | null;
 }) {
   const params = useSearchParams();
   const router = useRouter();
@@ -60,7 +68,15 @@ export function BookingWizard({
   );
   const [date, setDate] = useState<string>(days[0]);
   const [slot, setSlot] = useState<AvailabilitySlot | null>(null);
-  const contactsRef = useRef<HTMLFieldSetElement>(null);
+
+  // Які згорнуті кроки користувач розгорнув, щоб змінити
+  const [editService, setEditService] = useState(false);
+  const [editBarber, setEditBarber] = useState(false);
+  const knownContact = Boolean(customer?.name && customer.phone);
+  const [editContact, setEditContact] = useState(!knownContact);
+
+  const datePicked = useRef(false);
+  const contactsRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     track({
@@ -71,8 +87,36 @@ export function BookingWizard({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Найближчий день, де є вільний час: щоб не перебирати дні вручну.
+  // searchKey описує поточний вибір; пошук завершено, коли foundFor з ним збігся.
+  const searchKey = serviceId ? `${serviceId}|${barberId}` : null;
+  const [foundFor, setFoundFor] = useState<string | null>(null);
+  const searching = searchKey !== null && foundFor !== searchKey;
+
+  useEffect(() => {
+    if (!serviceId || !searchKey) return;
+    datePicked.current = false;
+    let cancelled = false;
+    void (async () => {
+      const barber = barberId === ANY ? undefined : barberId;
+      for (const d of days) {
+        const data = await queryClient
+          .fetchQuery(availabilityQuery(serviceId, d, barber))
+          .catch(() => null);
+        if (cancelled || datePicked.current) return;
+        if (data && data.slots.length > 0) {
+          setDate(d);
+          break;
+        }
+      }
+      if (!cancelled) setFoundFor(searchKey);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [serviceId, barberId, searchKey, days, queryClient]);
+
   const service = services.find((s) => s.id === serviceId) ?? null;
-  // Майстри, які роблять обрану послугу
   const available = barbers.filter((b) => !serviceId || b.serviceIds.includes(serviceId));
   const chosenBarber = barbers.find((b) => b.id === barberId) ?? null;
   const slotBarber = slot
@@ -81,7 +125,12 @@ export function BookingWizard({
 
   const form = useForm<Contact>({
     resolver: zodResolver(contactSchema),
-    defaultValues: { customerName: '', customerPhone: '+380 ', comment: '', website: '' },
+    defaultValues: {
+      customerName: customer?.name ?? '',
+      customerPhone: customer?.phone ?? '+380 ',
+      comment: '',
+      website: '',
+    },
   });
 
   const submit = useMutation({
@@ -123,34 +172,75 @@ export function BookingWizard({
     },
   });
 
+  const onSubmit = form.handleSubmit(
+    (v) => submit.mutate(v),
+    () => setEditContact(true),
+  );
+
   const chooseService = (id: string) => {
     setServiceId(id);
     setSlot(null);
-    // Якщо обраний майстер не робить цю послугу, повертаємось до «будь-хто»
+    setEditService(false);
     if (barberId !== ANY && !barbers.find((b) => b.id === barberId)?.serviceIds.includes(id)) {
       setBarberId(ANY);
     }
     track({ name: 'booking_step', params: { step: 'service' } });
   };
 
+  const chooseBarber = (id: string) => {
+    setBarberId(id);
+    setSlot(null);
+    setEditBarber(false);
+    track({ name: 'booking_step', params: { step: 'barber' } });
+  };
+
   const chooseSlot = (s: AvailabilitySlot) => {
     setSlot(s);
     track({ name: 'booking_step', params: { step: 'slot' } });
-    // На мобільному одразу показуємо форму контактів
     requestAnimationFrame(() =>
-      contactsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+      contactsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }),
     );
   };
 
+  const serviceOpen = !service || editService;
+  const ready = Boolean(slot) && !submit.isPending;
+  const buttonLabel = submit.isPending
+    ? 'Записуємо…'
+    : !service
+      ? 'Оберіть послугу'
+      : !slot
+        ? 'Оберіть час'
+        : 'Записатися';
+
   return (
-    <div className="grid gap-12 lg:grid-cols-12 lg:gap-10">
-      <div className="grid gap-14 lg:col-span-8">
+    <div className="grid gap-10 pb-28 lg:grid-cols-12 lg:pb-0">
+      <div className="grid content-start gap-4 lg:col-span-8">
+        {!customer && (
+          <p className="text-muted-foreground text-sm">
+            Вже записувались?{' '}
+            <Link
+              href="/login?next=/booking"
+              className="text-foreground underline underline-offset-4"
+            >
+              Увійдіть за номером
+            </Link>
+            , і ми підставимо ваші дані.
+          </p>
+        )}
+
         {/* 1. Послуга */}
-        <fieldset className="grid gap-6">
-          <StepTitle n={1} id={`${ids}-service`}>
-            Послуга
-          </StepTitle>
-          <div className="grid gap-8">
+        <Step
+          n={1}
+          id={`${ids}-service`}
+          title="Послуга"
+          open={serviceOpen}
+          summary={
+            service &&
+            `${service.name} · ${formatPrice(service.priceCents)} · ${service.durationMin} хв`
+          }
+          onEdit={() => setEditService(true)}
+        >
+          <div className="grid gap-6">
             {groupByCategory(services).map(([category, items]) => (
               <div key={category} role="radiogroup" aria-label={category}>
                 <p className="eyebrow text-muted-foreground mb-3">{category}</p>
@@ -170,120 +260,141 @@ export function BookingWizard({
                           {formatPrice(s.priceCents)}
                         </span>
                       </span>
-                      <span className="text-muted-foreground text-sm">
-                        {s.durationMin} хв{s.description ? ` · ${s.description}` : ''}
-                      </span>
+                      <span className="text-muted-foreground text-sm">{s.durationMin} хв</span>
                     </Choice>
                   ))}
                 </div>
               </div>
             ))}
           </div>
-        </fieldset>
+        </Step>
 
-        {/* 2. Майстер */}
-        <fieldset className={cn('grid gap-6', !service && 'opacity-50')} disabled={!service}>
-          <StepTitle n={2} id={`${ids}-barber`}>
-            Майстер
-          </StepTitle>
-          <div
-            role="radiogroup"
-            aria-labelledby={`${ids}-barber`}
-            className="grid gap-2 sm:grid-cols-2"
-          >
-            <Choice
-              name="barber"
-              value={ANY}
-              checked={barberId === ANY}
-              onChange={(v) => {
-                setBarberId(v);
-                setSlot(null);
-              }}
-              className="items-center gap-4"
+        {service && (
+          <>
+            {/* 2. Майстер: за замовчуванням будь-хто, згорнуто */}
+            <Step
+              n={2}
+              id={`${ids}-barber`}
+              title="Майстер"
+              open={editBarber}
+              summary={chosenBarber ? chosenBarber.name : 'Будь-хто вільний'}
+              hint={chosenBarber ? undefined : 'Так більше вільного часу'}
+              onEdit={() => setEditBarber(true)}
             >
-              <span className="bg-muted text-primary font-heading flex size-14 shrink-0 items-center justify-center rounded-full text-lg">
-                ∗
-              </span>
-              <span>
-                <span className="block font-semibold">Будь-хто з майстрів</span>
-                <span className="text-muted-foreground text-sm">Більше вільного часу</span>
-              </span>
-            </Choice>
-            {available.map((b) => (
-              <Choice
-                key={b.id}
-                name="barber"
-                value={b.id}
-                checked={barberId === b.id}
-                onChange={(v) => {
-                  setBarberId(v);
-                  setSlot(null);
-                  track({ name: 'booking_step', params: { step: 'barber' } });
-                }}
-                className="items-center gap-4"
+              <div
+                role="radiogroup"
+                aria-labelledby={`${ids}-barber`}
+                className="grid gap-2 sm:grid-cols-2"
               >
-                {b.photoUrl ? (
-                  <Image
-                    src={b.photoUrl}
-                    alt=""
-                    width={56}
-                    height={56}
-                    className="size-14 shrink-0 rounded-full object-cover grayscale"
-                  />
+                <Choice
+                  name="barber"
+                  value={ANY}
+                  checked={barberId === ANY}
+                  onChange={chooseBarber}
+                  className="items-center gap-4"
+                >
+                  <span className="bg-muted text-primary font-heading flex size-12 shrink-0 items-center justify-center rounded-full text-lg">
+                    ∗
+                  </span>
+                  <span>
+                    <span className="block font-semibold">Будь-хто вільний</span>
+                    <span className="text-muted-foreground text-sm">Більше вільного часу</span>
+                  </span>
+                </Choice>
+                {available.map((b) => (
+                  <Choice
+                    key={b.id}
+                    name="barber"
+                    value={b.id}
+                    checked={barberId === b.id}
+                    onChange={chooseBarber}
+                    className="items-center gap-4"
+                  >
+                    {b.photoUrl ? (
+                      <Image
+                        src={b.photoUrl}
+                        alt=""
+                        width={48}
+                        height={48}
+                        className="size-12 shrink-0 rounded-full object-cover grayscale"
+                      />
+                    ) : (
+                      <span className="bg-muted size-12 shrink-0 rounded-full" />
+                    )}
+                    <span>
+                      <span className="block font-semibold">{b.name}</span>
+                      <span className="text-muted-foreground text-sm">
+                        {b.title ?? b.specialty}
+                      </span>
+                    </span>
+                  </Choice>
+                ))}
+              </div>
+            </Step>
+
+            {/* 3. Дата й час */}
+            <Step n={3} id={`${ids}-date`} title="Дата й час" open>
+              <div className="grid gap-5">
+                <DatePicker
+                  value={date}
+                  labelledBy={`${ids}-date`}
+                  onChange={(d) => {
+                    datePicked.current = true;
+                    setFoundFor(searchKey);
+                    setDate(d);
+                    setSlot(null);
+                    track({ name: 'booking_step', params: { step: 'date' } });
+                  }}
+                />
+                {searching ? (
+                  <p
+                    className="text-muted-foreground flex items-center gap-2 text-sm"
+                    aria-live="polite"
+                  >
+                    <Loader2Icon aria-hidden className="size-4 animate-spin" />
+                    Шукаємо найближчий вільний час…
+                  </p>
                 ) : (
-                  <span className="bg-muted size-14 shrink-0 rounded-full" />
+                  <SlotPicker
+                    serviceId={service.id}
+                    date={date}
+                    barberId={barberId === ANY ? undefined : barberId}
+                    value={slot?.startsAt ?? null}
+                    onChange={chooseSlot}
+                    labelledBy={`${ids}-date`}
+                  />
                 )}
-                <span>
-                  <span className="block font-semibold">{b.name}</span>
-                  <span className="text-muted-foreground text-sm">{b.title ?? b.specialty}</span>
-                </span>
-              </Choice>
-            ))}
-          </div>
-        </fieldset>
+              </div>
+            </Step>
+          </>
+        )}
 
-        {/* 3. Дата й час */}
-        <fieldset className={cn('grid gap-6', !service && 'opacity-50')} disabled={!service}>
-          <StepTitle n={3} id={`${ids}-date`}>
-            Дата й час
-          </StepTitle>
-          <DatePicker
-            value={date}
-            labelledBy={`${ids}-date`}
-            onChange={(d) => {
-              setDate(d);
-              setSlot(null);
-              track({ name: 'booking_step', params: { step: 'date' } });
-            }}
-          />
-          {service ? (
-            <SlotPicker
-              serviceId={service.id}
-              date={date}
-              barberId={barberId === ANY ? undefined : barberId}
-              value={slot?.startsAt ?? null}
-              onChange={chooseSlot}
-              labelledBy={`${ids}-date`}
-            />
-          ) : (
-            <p className="text-muted-foreground text-sm">Спершу оберіть послугу.</p>
-          )}
-        </fieldset>
-
-        {/* 4. Контакти */}
-        <fieldset
+        {/* 4. Контакти: з’являються після вибору часу */}
+        <section
           ref={contactsRef}
-          className={cn('grid scroll-mt-24 gap-6', !slot && 'opacity-50')}
-          disabled={!slot || submit.isPending}
+          aria-labelledby={`${ids}-contacts`}
+          className={cn(
+            'border-border scroll-mt-24 rounded-2xl border p-5 sm:p-6',
+            !slot && 'hidden',
+          )}
         >
-          <StepTitle n={4} id={`${ids}-contacts`}>
-            Контакти
-          </StepTitle>
+          <StepHeader
+            n={4}
+            id={`${ids}-contacts`}
+            title="Ваші контакти"
+            onEdit={!editContact ? () => setEditContact(true) : undefined}
+          />
+          {!editContact && (
+            <p className="mt-2 font-semibold">
+              {form.getValues('customerName')},{' '}
+              <span className="tabular-nums">{form.getValues('customerPhone')}</span>
+            </p>
+          )}
           <form
             id="booking-form"
             noValidate
-            className="grid gap-5 sm:grid-cols-2"
-            onSubmit={form.handleSubmit((v) => submit.mutate(v))}
+            onSubmit={onSubmit}
+            className={cn('mt-5 grid gap-4 sm:grid-cols-2', !editContact && 'hidden')}
           >
             <Field
               label="Ім’я"
@@ -316,14 +427,14 @@ export function BookingWizard({
               />
             </Field>
             <Field
-              label="Коментар (необов’язково)"
+              label="Побажання (необов’язково)"
               error={form.formState.errors.comment?.message}
               id={`${ids}-comment`}
               className="sm:col-span-2"
             >
               <Textarea
                 id={`${ids}-comment`}
-                rows={3}
+                rows={2}
                 className="rounded-xl px-4 py-3"
                 placeholder="Наприклад: хочу зберегти довжину зверху"
                 aria-describedby={`${ids}-comment-error`}
@@ -332,43 +443,34 @@ export function BookingWizard({
             </Field>
             {/* Пастка для ботів: прихована від людей і скрінрідерів */}
             <div aria-hidden className="absolute -left-[9999px] h-0 overflow-hidden">
-              <label>
-                Website
-                <input tabIndex={-1} autoComplete="off" {...form.register('website')} />
-              </label>
+              <input tabIndex={-1} autoComplete="off" {...form.register('website')} />
             </div>
           </form>
-        </fieldset>
+        </section>
       </div>
 
-      {/* Підсумок: прилипає збоку на десктопі */}
-      <aside aria-label="Ваш запис" className="lg:col-span-4">
-        <div className="bg-tan text-tan-foreground grid gap-6 rounded-2xl p-6 lg:sticky lg:top-24">
+      {/* Десктоп: підсумок збоку */}
+      <aside aria-label="Ваш запис" className="hidden lg:col-span-4 lg:block">
+        <div className="bg-tan text-tan-foreground sticky top-24 grid gap-6 rounded-2xl p-6">
           <p className="eyebrow text-tan-muted">Ваш запис</p>
           <dl className="grid gap-4">
             <Summary label="Послуга" value={service?.name} />
             <Summary
               label="Майстер"
               value={
-                slotBarber?.name ??
-                chosenBarber?.name ??
-                (barberId === ANY ? 'Будь-хто' : undefined)
+                slotBarber?.name ?? chosenBarber?.name ?? (service ? 'Будь-хто вільний' : undefined)
               }
             />
             <Summary label="Час" value={slot ? formatDateTime(slot.startsAt) : undefined} />
             <Summary
               label="Вартість"
-              value={
-                service
-                  ? `${formatPrice(service.priceCents)} · ${service.durationMin} хв`
-                  : undefined
-              }
+              value={service ? formatPrice(service.priceCents) : undefined}
             />
           </dl>
           <Button
             type="submit"
             form="booking-form"
-            disabled={!slot || submit.isPending}
+            disabled={!ready}
             className="bg-tan-foreground text-tan hover:bg-tan-foreground/85 h-14 rounded-full text-base font-semibold"
           >
             {submit.isPending ? (
@@ -376,22 +478,109 @@ export function BookingWizard({
             ) : (
               <ArrowRightIcon aria-hidden className="size-4" />
             )}
-            {submit.isPending ? 'Записуємо…' : 'Підтвердити запис'}
+            {buttonLabel}
           </Button>
           <p className="text-tan-muted text-sm">
-            Оплата в барбершопі. Скасувати чи перенести можна за посиланням після запису.
+            Оплата в барбершопі. Змінити чи скасувати запис можна онлайн.
           </p>
           <a
             href={site.phoneHref}
             onClick={() => track({ name: 'phone_click', params: { location: 'booking' } })}
-            className="text-tan-foreground inline-flex items-center gap-2 text-sm underline-offset-4 hover:underline"
+            className="inline-flex items-center gap-2 text-sm underline-offset-4 hover:underline"
           >
             <PhoneIcon aria-hidden className="size-4" />
             Або зателефонуйте: <span className="tabular-nums">{site.phone}</span>
           </a>
         </div>
       </aside>
+
+      {/* Мобільний: кнопка завжди під пальцем, з коротким підсумком */}
+      {service && (
+        <div className="border-border bg-background/95 fixed inset-x-0 bottom-0 z-40 border-t p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-md lg:hidden">
+          <div className="mx-auto flex max-w-xl items-center gap-3">
+            <p className="min-w-0 flex-1 text-sm leading-tight">
+              <span className="block truncate font-semibold">{service.name}</span>
+              <span className="text-muted-foreground block truncate">
+                {slot ? formatDateTime(slot.startsAt) : 'Оберіть час'} ·{' '}
+                {formatPrice(service.priceCents)}
+              </span>
+            </p>
+            <Button
+              type="submit"
+              form="booking-form"
+              disabled={!ready}
+              className="h-12 shrink-0 rounded-full px-6 text-base font-semibold"
+            >
+              {submit.isPending && <Loader2Icon aria-hidden className="size-4 animate-spin" />}
+              {buttonLabel}
+            </Button>
+          </div>
+        </div>
+      )}
     </div>
+  );
+}
+
+function StepHeader({
+  n,
+  id,
+  title,
+  onEdit,
+}: {
+  n: number;
+  id: string;
+  title: string;
+  onEdit?: () => void;
+}) {
+  return (
+    <div className="flex items-center justify-between gap-4">
+      <h2 id={id} className="flex items-baseline gap-3">
+        <span className="eyebrow text-primary tabular-nums">0{n}</span>
+        <span className="font-heading text-lg font-semibold sm:text-xl">{title}</span>
+      </h2>
+      {onEdit && (
+        <button
+          type="button"
+          onClick={onEdit}
+          className="text-primary text-sm font-medium underline-offset-4 hover:underline"
+        >
+          Змінити
+        </button>
+      )}
+    </div>
+  );
+}
+
+function Step({
+  n,
+  id,
+  title,
+  open,
+  summary,
+  hint,
+  onEdit,
+  children,
+}: {
+  n: number;
+  id: string;
+  title: string;
+  open: boolean;
+  summary?: string | null;
+  hint?: string;
+  onEdit?: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <section aria-labelledby={id} className="border-border rounded-2xl border p-5 sm:p-6">
+      <StepHeader n={n} id={id} title={title} onEdit={!open ? onEdit : undefined} />
+      {!open && summary && (
+        <p className="mt-2">
+          <span className="font-semibold">{summary}</span>
+          {hint && <span className="text-muted-foreground text-sm"> · {hint}</span>}
+        </p>
+      )}
+      {open && <div className="mt-5">{children}</div>}
+    </section>
   );
 }
 

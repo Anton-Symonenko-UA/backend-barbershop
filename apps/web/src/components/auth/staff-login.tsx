@@ -5,9 +5,10 @@ import { useSearchParams } from 'next/navigation';
 import { startTransition, useActionState } from 'react';
 import { Button } from '@/components/ui/button';
 import { login } from '@/lib/admin/actions';
-import { AdminField, inputClass } from './field';
+import { AdminField, inputClass } from '@/components/admin/field';
 
-export function LoginForm() {
+/** Вхід персоналу: email і пароль. */
+export function StaffLogin() {
   const params = useSearchParams();
   const [state, action, pending] = useActionState(login, null);
   return (
@@ -20,11 +21,6 @@ export function LoginForm() {
         startTransition(() => action(fd));
       }}
     >
-      {params.get('expired') && !state && (
-        <p role="status" className="text-muted-foreground text-sm">
-          Сесія завершилась. Увійдіть знову.
-        </p>
-      )}
       <input type="hidden" name="next" value={params.get('next') ?? ''} />
       <AdminField label="Email">
         <input
@@ -32,7 +28,7 @@ export function LoginForm() {
           type="email"
           autoComplete="username"
           required
-          className={`${inputClass} h-12`}
+          className={`${inputClass} h-14 rounded-xl px-4 text-base`}
         />
       </AdminField>
       <AdminField label="Пароль">
@@ -41,7 +37,7 @@ export function LoginForm() {
           type="password"
           autoComplete="current-password"
           required
-          className={`${inputClass} h-12`}
+          className={`${inputClass} h-14 rounded-xl px-4 text-base`}
         />
       </AdminField>
       {state && !state.ok && (
@@ -49,7 +45,11 @@ export function LoginForm() {
           {state.message}
         </p>
       )}
-      <Button type="submit" disabled={pending} className="h-12 rounded-full text-base">
+      <Button
+        type="submit"
+        disabled={pending}
+        className="h-14 rounded-full text-base font-semibold"
+      >
         {pending && <Loader2Icon aria-hidden className="size-4 animate-spin" />}
         Увійти
       </Button>

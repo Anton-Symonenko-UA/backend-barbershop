@@ -5,6 +5,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import { addDays, utcToZoned, weekdayOf } from '@barbershop/shared';
 import { AppModule } from '../src/app.module.js';
+import { CustomerAuthService } from '../src/customers/customer-auth.service.js';
 import { isBookingOverlap } from '../src/common/prisma-errors.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 import { configureApp } from '../src/setup.js';
@@ -13,6 +14,32 @@ import { configureApp } from '../src/setup.js';
 // Створює власні дані з префіксом e2e- і прибирає їх після себе.
 
 const run = `e2e-${Date.now().toString(36)}`;
+
+/** Видає код входу, перехоплюючи HMAC: так тест знає код, не читаючи SMS. */
+async function issueCode(
+  service: CustomerAuthService,
+  phone: string,
+): Promise<string> {
+  const hmac = (
+    service as unknown as { hash: (p: string, c: string) => string }
+  ).hash.bind(service);
+  let captured = '';
+  const spy = vi
+    .spyOn(
+      service as unknown as { hash: (p: string, c: string) => string },
+      'hash',
+    )
+    .mockImplementation((p, c) => {
+      captured = c;
+      return hmac(p, c);
+    });
+  try {
+    await service.requestCode(phone).catch(() => undefined);
+  } finally {
+    spy.mockRestore();
+  }
+  return captured;
+}
 
 describe('Booking flow (e2e)', () => {
   let app: NestExpressApplication;
@@ -238,6 +265,98 @@ describe('Booking flow (e2e)', () => {
         website: 'spam',
       })
       .expect(400);
+  });
+
+  describe('customer sign-in by SMS code', () => {
+    const phone = '067 000 02 01'; // той самий, що й у тесті керування записом
+
+    it('does not hand out codes without an SMS provider outside development', async () => {
+      const res = await http
+        .post('/api/customer-auth/code')
+        .send({ phone })
+        .expect(503);
+      expect(res.body.devCode).toBeUndefined();
+    });
+
+    it('signs in with a one-time code and shows only own bookings', async () => {
+      await prisma.customerLoginCode.deleteMany({
+        where: { phone: '+380670000201' },
+      });
+      const service = app.get(CustomerAuthService);
+      // Код читаємо через сервіс напряму: у тестах SMS не надсилаються
+      const code = await issueCode(service, '+380670000201');
+      await http
+        .post('/api/customer-auth/verify')
+        .send({ phone, code: code === '000000' ? '111111' : '000000' })
+        .expect(401);
+
+      const ok = await http
+        .post('/api/customer-auth/verify')
+        .send({ phone, code })
+        .expect(200);
+      expect(ok.body.customer.phone).toBe('+380670000201');
+      // Код одноразовий
+      await http
+        .post('/api/customer-auth/verify')
+        .send({ phone, code })
+        .expect(401);
+
+      const token = ok.body.accessToken;
+      const mine = await http
+        .get('/api/me/bookings')
+        .auth(token, { type: 'bearer' })
+        .expect(200);
+      expect(mine.body.length).toBeGreaterThan(0);
+      expect(
+        mine.body.every((b: { customerName: string }) =>
+          b.customerName.startsWith('E2E'),
+        ),
+      ).toBe(true);
+
+      // Клієнт не бачить адмінку, а персонал не бачить кабінет клієнта
+      await http
+        .get('/api/admin/bookings')
+        .query({ from: date, to: date })
+        .auth(token, { type: 'bearer' })
+        .expect(403);
+      await http
+        .get('/api/me/bookings')
+        .auth(adminToken, { type: 'bearer' })
+        .expect(403);
+
+      // Чужий запис з кабінету не знайдеться
+      const other = await prisma.booking.findFirstOrThrow({
+        where: {
+          customer: { phone: { not: '+380670000201' } },
+          barberId: { in: [barberA, barberB] },
+        },
+      });
+      await http
+        .post(`/api/me/bookings/${other.id}/cancel`)
+        .auth(token, { type: 'bearer' })
+        .expect(404);
+    });
+
+    it('stops accepting a code after five wrong attempts', async () => {
+      await prisma.customerLoginCode.deleteMany({
+        where: { phone: '+380670000299' },
+      });
+      const code = await issueCode(
+        app.get(CustomerAuthService),
+        '+380670000299',
+      );
+      const wrong = code === '123456' ? '654321' : '123456';
+      for (let i = 0; i < 5; i++) {
+        await http
+          .post('/api/customer-auth/verify')
+          .send({ phone: '+380670000299', code: wrong })
+          .expect(401);
+      }
+      await http
+        .post('/api/customer-auth/verify')
+        .send({ phone: '+380670000299', code })
+        .expect(401);
+    });
   });
 
   describe('admin', () => {

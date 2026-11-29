@@ -7,6 +7,7 @@ import { PageContainer, PageShell } from '@/components/site/page-shell';
 import { buttonVariants } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { site } from '@/config/site';
+import { getOptionalCustomer } from '@/lib/customer/session';
 import { getBarbers, getServices, isBookingOnline } from '@/lib/data';
 
 export const metadata: Metadata = {
@@ -24,7 +25,7 @@ export default function BookingPage() {
           Ваш час
         </h1>
         <p className="text-muted-foreground mt-6 max-w-lg text-pretty">
-          Чотири кроки, хвилина часу. Підтвердження й посилання для зміни запису прийдуть у SMS.
+          Оберіть послугу й зручний час: найближчий вільний день ми знайдемо самі.
         </p>
         <div className="mt-16">
           <Suspense fallback={<WizardSkeleton />}>
@@ -37,10 +38,11 @@ export default function BookingPage() {
 }
 
 async function Wizard() {
-  const [services, barbers, online] = await Promise.all([
+  const [services, barbers, online, customer] = await Promise.all([
     getServices(),
     getBarbers(),
     isBookingOnline(),
+    getOptionalCustomer(),
   ]);
   if (!online) {
     return (
@@ -63,7 +65,7 @@ async function Wizard() {
       </div>
     );
   }
-  return <BookingWizard services={services} barbers={barbers} />;
+  return <BookingWizard services={services} barbers={barbers} customer={customer} />;
 }
 
 function WizardSkeleton() {

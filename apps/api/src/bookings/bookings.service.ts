@@ -42,6 +42,9 @@ import {
 } from './bookings.mapper.js';
 import { createManageToken, hashManageToken } from './manage-token.js';
 
+/** Як клієнт посилається на свій запис: секретним токеном або з кабінету */
+export type BookingRef = { token: string } | { customerId: string; id: string };
+
 // Дозволені переходи статусу з адмінки
 const TRANSITIONS: Record<BookingStatus, BookingStatus[]> = {
   PENDING: ['CONFIRMED', 'CANCELLED', 'COMPLETED', 'NO_SHOW'],
@@ -188,28 +191,14 @@ export class BookingsService {
     }
   }
 
-  /** Вільний час для перенесення: власний слот запису не вважається зайнятим. */
-  async availabilityForToken(
-    token: string,
-    date: string,
-  ): Promise<Availability> {
-    const row = await this.rowByToken(token);
-    return this.availability.getAvailability({
-      serviceId: row.serviceId,
-      barberId: row.barberId,
-      date,
-      excludeBookingId: row.id,
-    });
-  }
-
   // ---------- Клієнт за посиланням ----------
 
-  async findByToken(token: string): Promise<BookingDetails> {
-    return toBookingDetails(await this.rowByToken(token));
+  async find(ref: BookingRef): Promise<BookingDetails> {
+    return toBookingDetails(await this.resolve(ref));
   }
 
-  async cancelByToken(token: string): Promise<BookingDetails> {
-    const row = await this.rowByToken(token);
+  async cancel(ref: BookingRef): Promise<BookingDetails> {
+    const row = await this.resolve(ref);
     this.assertCustomerCanChange(row);
     // Умовне оновлення: якщо статус змінився паралельно, нічого не скасуємо двічі
     const { count } = await this.prisma.booking.updateMany({
@@ -218,14 +207,14 @@ export class BookingsService {
     });
     if (count === 0) throw new ConflictException('Запис уже не активний');
     this.emit(BookingEvent.Cancelled, { bookingId: row.id, by: 'customer' });
-    return this.findByToken(token);
+    return this.find(ref);
   }
 
-  async rescheduleByToken(
-    token: string,
+  async reschedule(
+    ref: BookingRef,
     startsAtIso: string,
   ): Promise<BookingDetails> {
-    const row = await this.rowByToken(token);
+    const row = await this.resolve(ref);
     this.assertCustomerCanChange(row);
     const startsAt = new Date(startsAtIso);
     const offer = await this.availability.assertSlotAvailable(
@@ -249,7 +238,32 @@ export class BookingsService {
       throw e;
     }
     this.emit(BookingEvent.Rescheduled, { bookingId: row.id, by: 'customer' });
-    return this.findByToken(token);
+    return this.find(ref);
+  }
+
+  /** Вільний час для перенесення: власний слот запису не вважається зайнятим. */
+  async availabilityFor(ref: BookingRef, date: string): Promise<Availability> {
+    const row = await this.resolve(ref);
+    return this.availability.getAvailability({
+      serviceId: row.serviceId,
+      barberId: row.barberId,
+      date,
+      excludeBookingId: row.id,
+    });
+  }
+
+  /** Записи клієнта в кабінеті: спершу майбутні, потім минулі. */
+  async listForCustomer(customerId: string): Promise<BookingDetails[]> {
+    const rows = await this.prisma.booking.findMany({
+      where: { customerId },
+      orderBy: { startsAt: 'desc' },
+      take: 50,
+      select: bookingSelect,
+    });
+    const now = Date.now();
+    const upcoming = rows.filter((r) => r.startsAt.getTime() >= now).reverse();
+    const past = rows.filter((r) => r.startsAt.getTime() < now);
+    return [...upcoming, ...past].map((r) => toBookingDetails(r));
   }
 
   // ---------- Адмінка ----------
@@ -320,11 +334,18 @@ export class BookingsService {
     return toAdminBooking(updated);
   }
 
-  private async rowByToken(token: string): Promise<BookingRow> {
-    const row = await this.prisma.booking.findUnique({
-      where: { manageTokenHash: hashManageToken(token) },
-      select: bookingSelect,
-    });
+  /** Запис за секретним посиланням або запис клієнта з кабінету (чужий не знайдеться). */
+  private async resolve(ref: BookingRef): Promise<BookingRow> {
+    const row =
+      'token' in ref
+        ? await this.prisma.booking.findUnique({
+            where: { manageTokenHash: hashManageToken(ref.token) },
+            select: bookingSelect,
+          })
+        : await this.prisma.booking.findFirst({
+            where: { id: ref.id, customerId: ref.customerId },
+            select: bookingSelect,
+          });
     if (!row) throw new NotFoundException('Запис не знайдено');
     return row;
   }

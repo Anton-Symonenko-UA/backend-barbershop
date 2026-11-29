@@ -64,9 +64,18 @@ export async function login(_: ActionState, fd: FormData): Promise<ActionState> 
     body: JSON.stringify(parsed.data),
     cache: 'no-store',
   }).catch(() => null);
-  if (!res) return { ok: false, message: 'Сервер недоступний' };
+  if (!res) return { ok: false, message: 'API недоступне. Перевірте, що запущено npm run dev.' };
   if (res.status === 429) return { ok: false, message: 'Забагато спроб. Зачекайте 15 хвилин.' };
-  if (!res.ok) return { ok: false, message: 'Невірний email або пароль' };
+  if (res.status === 401 || res.status === 400) {
+    return { ok: false, message: 'Невірний email або пароль' };
+  }
+  // Інші помилки не видаємо за невірний пароль: найчастіше це недоступна база або API
+  if (!res.ok) {
+    return {
+      ok: false,
+      message: `Сервер не відповідає (${res.status}). Перевірте, що API і база запущені.`,
+    };
+  }
   const token = (await res.json()) as AuthToken;
   await setAdminToken(token.accessToken, token.expiresIn);
   const next = str(fd, 'next');
@@ -76,7 +85,7 @@ export async function login(_: ActionState, fd: FormData): Promise<ActionState> 
 
 export async function logout() {
   await clearAdminToken();
-  redirect('/admin/login');
+  redirect('/login?as=staff');
 }
 
 // ---------- Записи ----------

@@ -54,7 +54,7 @@ export class BookingsController {
   find(
     @Param('token', { schema: manageTokenSchema }) token: string,
   ): Promise<BookingDetails> {
-    return this.bookings.findByToken(token);
+    return this.bookings.find({ token });
   }
 
   @Get('manage/:token/availability')
@@ -64,7 +64,7 @@ export class BookingsController {
     @Param('token', { schema: manageTokenSchema }) token: string,
     @Query({ schema: localDateQuerySchema }) query: { date: string },
   ): Promise<Availability> {
-    return this.bookings.availabilityForToken(token, query.date);
+    return this.bookings.availabilityFor({ token }, query.date);
   }
 
   @Post('manage/:token/cancel')
@@ -73,7 +73,7 @@ export class BookingsController {
   cancel(
     @Param('token', { schema: manageTokenSchema }) token: string,
   ): Promise<BookingDetails> {
-    return this.bookings.cancelByToken(token);
+    return this.bookings.cancel({ token });
   }
 
   @Post('manage/:token/reschedule')
@@ -83,7 +83,7 @@ export class BookingsController {
     @Param('token', { schema: manageTokenSchema }) token: string,
     @Body({ schema: bookingRescheduleSchema }) body: BookingRescheduleInput,
   ): Promise<BookingDetails> {
-    return this.bookings.rescheduleByToken(token, body.startsAt);
+    return this.bookings.reschedule({ token }, body.startsAt);
   }
 }
 
