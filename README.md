@@ -24,7 +24,7 @@
 4. `npm run db:start`: локальна база Postgres (prisma dev, без Docker). `DATABASE_URL` для неї вже в `.env.example`.
    `prisma dev` обслуговує лише одне з’єднання, тому локально `DATABASE_POOL_MAX=1`; на справжньому Postgres став 10 або більше.
 5. `npm run db:migrate`, потім `npm run db:seed`: таблиці, послуги, майстри з графіком, адміністратор, кілька відгуків.
-6. `npm run dev`: сайт http://localhost:3000, вхід http://localhost:3000/login (вкладки «Клієнт» і «Команда»), API http://localhost:4000/api, Swagger http://localhost:4000/api/docs
+6. `npm run dev` (сам збирає `packages/shared` і перезбирає його при змінах): сайт http://localhost:3000, вхід http://localhost:3000/login (вкладки «Клієнт» і «Команда»), API http://localhost:4000/api, Swagger http://localhost:4000/api/docs
 
 Вхід для майстра створює адміністратор: «Майстри й графік» → «Вхід в адмінку».
 

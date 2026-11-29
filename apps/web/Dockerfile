@@ -7,10 +7,10 @@ ARG NEXT_PUBLIC_SITE_URL
 ARG NEXT_PUBLIC_GA_ID
 ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL NEXT_PUBLIC_SITE_URL=$NEXT_PUBLIC_SITE_URL NEXT_PUBLIC_GA_ID=$NEXT_PUBLIC_GA_ID
 COPY package.json package-lock.json ./
-COPY packages/shared/package.json packages/shared/
+# shared цілком до npm ci: postinstall у корені одразу його збирає
+COPY packages/shared packages/shared
 COPY apps/web/package.json apps/web/
 RUN npm ci -w web -w @barbershop/shared --include-workspace-root
-COPY packages/shared packages/shared
 COPY apps/web apps/web
 RUN npm run build -w @barbershop/shared && npm run build -w web
 

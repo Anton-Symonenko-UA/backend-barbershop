@@ -6,7 +6,7 @@
     "packages/*"
   ],
   "scripts": {
-    "dev": "concurrently -n web,api -c magenta,cyan \"npm run dev -w web -- -p 3000\" \"PORT=4000 npm run start:dev -w api\"",
+    "dev": "concurrently -n shared,web,api -c gray,magenta,cyan \"npm run dev -w @barbershop/shared\" \"npm run dev -w web -- -p 3000\" \"PORT=4000 npm run start:dev -w api\"",
     "dev:web": "npm run dev -w web",
     "dev:api": "PORT=4000 npm run start:dev -w api",
     "build": "npm run build -w @barbershop/shared && npm run build -w api && npm run build -w web",
@@ -17,7 +17,9 @@
     "db:studio": "npm run db:studio -w api",
     "db:seed": "npm run db:seed -w api",
     "db:start": "npm run db:start -w api",
-    "db:stop": "npm run db:stop -w api"
+    "db:stop": "npm run db:stop -w api",
+    "predev": "npm run build -w @barbershop/shared",
+    "postinstall": "npm run build -w @barbershop/shared"
   },
   "engines": {
     "node": ">=22"

@@ -11,7 +11,7 @@
 | `packages/shared` | Спільні zod-схеми й типи для web і api | TypeScript, zod 4                                                                                                                              |
 
 npm workspaces. Команди з кореня: `npm run dev` (web :3000 + api :4000), `npm run build`, `npm run lint`, `npm test`, `npm run db:start` (локальний Postgres через prisma dev), `npm run db:migrate`, `npm run db:seed`, `npm run db:studio`.
-Після змін у `packages/shared` треба запустити `npm run build -w @barbershop/shared`.
+`packages/shared` збирається сам: після `npm install` (postinstall) і в `npm run dev` (watch). Окремо: `npm run build -w @barbershop/shared`.
 
 ## Правила
 
