@@ -66,6 +66,25 @@ export const reviewCreateSchema = z.object({
 });
 export type ReviewCreateInput = z.infer<typeof reviewCreateSchema>;
 
+// ---------- Кабінет клієнта ----------
+
+export const customerCodeRequestSchema = z.object({ phone: phoneSchema });
+export type CustomerCodeRequest = z.infer<typeof customerCodeRequestSchema>;
+
+export const customerCodeVerifySchema = z.object({
+  phone: phoneSchema,
+  code: z
+    .string()
+    .trim()
+    .regex(/^\d{6}$/, 'Код складається з 6 цифр'),
+});
+export type CustomerCodeVerify = z.infer<typeof customerCodeVerifySchema>;
+
+export const customerProfileSchema = z.object({
+  name: z.string().trim().min(2, 'Вкажіть ім’я').max(80),
+});
+export type CustomerProfileInput = z.infer<typeof customerProfileSchema>;
+
 // ---------- Адмінка ----------
 
 export const loginSchema = z.object({

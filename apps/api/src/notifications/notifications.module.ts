@@ -11,5 +11,6 @@ import { TelegramClient } from './telegram.client.js';
     NotificationsListener,
     RemindersService,
   ],
+  exports: [SmsClient],
 })
 export class NotificationsModule {}

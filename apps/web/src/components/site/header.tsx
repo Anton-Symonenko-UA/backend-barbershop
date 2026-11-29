@@ -1,8 +1,8 @@
 'use client';
 
-import { MenuIcon } from 'lucide-react';
+import { MenuIcon, UserIcon } from 'lucide-react';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { cn } from 'cn';
 import { buttonVariants } from '@/components/ui/button';
 import {
@@ -14,9 +14,26 @@ import {
   SheetTrigger,
 } from '@/components/ui/sheet';
 import { nav, site } from '@/config/site';
+import { WHO_COOKIE, type Who } from '@/lib/session-cookies';
+
+// Cookie змінюється лише разом із переходом на іншу сторінку, тож підписка не потрібна
+const subscribeNever = () => () => {};
+
+function readWho(): Who | null {
+  const m = document.cookie.match(new RegExp(`(?:^|; )${WHO_COOKIE}=(customer|staff)`));
+  return (m?.[1] as Who | undefined) ?? null;
+}
 
 export function Header() {
   const [scrolled, setScrolled] = useState(false);
+  // Хто увійшов: з cookie без секретів, щоб показати «Кабінет» замість «Увійти»
+  const who = useSyncExternalStore(subscribeNever, readWho, () => null);
+  const account =
+    who === 'staff'
+      ? { href: '/admin/bookings', label: 'Адмінка' }
+      : who === 'customer'
+        ? { href: '/account', label: 'Мої записи' }
+        : { href: '/login', label: 'Увійти' };
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
@@ -34,10 +51,10 @@ export function Header() {
           : 'border-b border-transparent',
       )}
     >
-      <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-6 px-4 sm:px-8">
+      <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-3 px-4 sm:px-8">
         <Link
           href="/"
-          className="font-heading focus-visible:outline-ring text-lg font-bold tracking-[0.18em] focus-visible:outline-2 focus-visible:outline-offset-4"
+          className="font-heading focus-visible:outline-ring text-base font-bold tracking-[0.14em] focus-visible:outline-2 focus-visible:outline-offset-4 sm:text-lg sm:tracking-[0.18em]"
           aria-label={`${site.name}, на головну`}
         >
           {site.name}
@@ -58,7 +75,7 @@ export function Header() {
           </ul>
         </nav>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1 sm:gap-2">
           <a
             href={site.phoneHref}
             className="text-foreground/70 hover:text-foreground hidden text-sm tabular-nums transition-colors md:block"
@@ -66,8 +83,21 @@ export function Header() {
             {site.phone}
           </a>
           <Link
+            href={account.href}
+            className={cn(
+              buttonVariants({ variant: 'ghost' }),
+              'h-10 rounded-full px-3 text-[0.8rem] sm:px-4',
+            )}
+          >
+            <UserIcon aria-hidden className="size-4" />
+            <span className="sr-only sm:not-sr-only">{account.label}</span>
+          </Link>
+          <Link
             href="/booking"
-            className={cn(buttonVariants(), 'h-10 rounded-full px-5 text-[0.8rem] font-semibold')}
+            className={cn(
+              buttonVariants(),
+              'h-10 rounded-full px-4 text-[0.8rem] font-semibold sm:px-5',
+            )}
           >
             Записатися
           </Link>
@@ -101,6 +131,14 @@ export function Header() {
                     </li>
                   ))}
                 </ul>
+                <SheetClose
+                  nativeButton={false}
+                  render={<Link href={account.href} />}
+                  className="font-heading mt-8 flex items-center gap-3 text-xl"
+                >
+                  <UserIcon aria-hidden className="size-5" />
+                  {account.label}
+                </SheetClose>
                 <a href={site.phoneHref} className="text-muted-foreground mt-8 block tabular-nums">
                   {site.phone}
                 </a>

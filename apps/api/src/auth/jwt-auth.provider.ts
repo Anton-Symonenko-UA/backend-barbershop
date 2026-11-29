@@ -5,10 +5,10 @@ import {
   type JwtClaims,
 } from '@nestjs/authentication';
 import { UsersRepository } from './users.repository.js';
-import type { StaffUser } from './user.js';
+import { CUSTOMER_SUB_PREFIX, type AppUser } from './user.js';
 
 @Injectable()
-export class JwtAuth extends JwtBearerProvider<StaffUser> {
+export class JwtAuth extends JwtBearerProvider<AppUser> {
   constructor(
     private readonly users: UsersRepository,
     registry: AuthenticationRegistry,
@@ -19,6 +19,10 @@ export class JwtAuth extends JwtBearerProvider<StaffUser> {
 
   // Користувача й роль читаємо з бази на кожен запит: видалений акаунт чи змінена роль діють одразу
   validate({ sub }: JwtClaims) {
-    return sub ? this.users.findById(sub) : null;
+    if (!sub) return null;
+    if (sub.startsWith(CUSTOMER_SUB_PREFIX)) {
+      return this.users.findCustomer(sub.slice(CUSTOMER_SUB_PREFIX.length));
+    }
+    return this.users.findById(sub);
   }
 }

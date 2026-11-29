@@ -85,7 +85,7 @@ export async function login(_: ActionState, fd: FormData): Promise<ActionState> 
 
 export async function logout() {
   await clearAdminToken();
-  redirect('/admin/login');
+  redirect('/login?as=staff');
 }
 
 // ---------- Записи ----------

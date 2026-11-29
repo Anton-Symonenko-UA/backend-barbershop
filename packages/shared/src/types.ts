@@ -72,6 +72,28 @@ export interface ReviewsSummary {
   items: PublicReview[];
 }
 
+// ---------- Кабінет клієнта ----------
+
+export interface CustomerProfile {
+  id: string;
+  name: string;
+  phone: string;
+}
+
+export interface CustomerCodeSent {
+  /** Через скільки секунд можна попросити новий код */
+  retryAfterSec: number;
+  /** Лише в розробці без SMS-провайдера: код, щоб можна було увійти */
+  devCode?: string;
+}
+
+export interface CustomerSession {
+  accessToken: string;
+  /** Секунди до закінчення дії токена */
+  expiresIn: number;
+  customer: CustomerProfile;
+}
+
 // ---------- Адмінка ----------
 
 export interface AuthToken {

@@ -14,8 +14,13 @@ export class ApiError extends Error {
 
 const baseUrl = () => (typeof window === 'undefined' ? SERVER_API_URL : PUBLIC_API_URL);
 
-export async function api<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${baseUrl()}${path}`, {
+export function api<T>(path: string, init?: RequestInit): Promise<T> {
+  return request<T>(`${baseUrl()}${path}`, init);
+}
+
+/** Запит на повну адресу: напряму в API або через проксі сайту (/account/api/...). */
+export async function request<T>(url: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(url, {
     ...init,
     headers: { 'Content-Type': 'application/json', ...init?.headers },
     signal: init?.signal ?? AbortSignal.timeout(10_000),

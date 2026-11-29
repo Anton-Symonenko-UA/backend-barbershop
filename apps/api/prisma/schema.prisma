@@ -159,3 +159,12 @@ model Review {
   barber      Barber?  @relation(fields: [barberId], references: [id], onDelete: SetNull)
   createdAt   DateTime @default(now())
 }
+
+// Одноразовий код входу клієнта з SMS. Один активний код на номер; зберігаємо лише HMAC коду.
+model CustomerLoginCode {
+  phone     String   @id
+  codeHash  String
+  expiresAt DateTime
+  attempts  Int      @default(0)
+  createdAt DateTime @default(now())
+}
