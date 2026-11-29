@@ -5,7 +5,7 @@ import { AdminNav } from '@/components/admin/admin-nav';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { site } from '@/config/site';
-import { logout } from '@/lib/admin/actions';
+import { signOut } from '@/lib/sign-out';
 import { getMe } from '@/lib/admin/session';
 
 export default function PanelLayout({ children }: LayoutProps<'/admin'>) {
@@ -37,7 +37,7 @@ async function NavWithUser() {
       </div>
       <div className="ml-auto flex items-center gap-3 sm:ml-0">
         <span className="text-muted-foreground hidden text-sm md:inline">{me.email}</span>
-        <form action={logout}>
+        <form action={signOut}>
           <Button type="submit" variant="ghost" size="sm" className="rounded-full">
             <LogOutIcon aria-hidden className="size-4" />
             Вийти

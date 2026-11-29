@@ -4,6 +4,7 @@ import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { ApiError } from '@/lib/api';
 import { SERVER_API_URL } from '@/lib/config';
+import { clientHeaders } from '@/lib/internal-headers';
 
 // Токен персоналу живе лише в httpOnly-cookie: JavaScript у браузері його не бачить,
 // а всі запити до адмінського API йдуть із сервера Next.
@@ -33,11 +34,6 @@ export async function setAdminToken(token: string, maxAgeSec: number) {
   });
 }
 
-export async function clearAdminToken() {
-  (await cookies()).delete(ADMIN_COOKIE);
-  (await cookies()).delete(WHO_COOKIE);
-}
-
 /** Запит до API від імені персоналу. Без токена або з простроченим веде на сторінку входу. */
 export async function adminApi<T>(path: string, init?: RequestInit): Promise<T> {
   const token = await getAdminToken();
@@ -48,6 +44,7 @@ export async function adminApi<T>(path: string, init?: RequestInit): Promise<T> 
     headers: {
       'Content-Type': 'application/json',
       Authorization: `Bearer ${token}`,
+      ...(await clientHeaders()),
       ...init?.headers,
     },
     signal: AbortSignal.timeout(10_000),

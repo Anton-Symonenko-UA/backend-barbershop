@@ -24,3 +24,18 @@ describe('validateEnv', () => {
     );
   });
 });
+
+describe('validateEnv in production', () => {
+  it('requires INTERNAL_API_SECRET', () => {
+    expect(() => validateEnv({ ...base, NODE_ENV: 'production' })).toThrow(
+      /INTERNAL_API_SECRET/,
+    );
+    expect(
+      validateEnv({
+        ...base,
+        NODE_ENV: 'production',
+        INTERNAL_API_SECRET: 'y'.repeat(32),
+      }).INTERNAL_API_SECRET,
+    ).toHaveLength(32);
+  });
+});

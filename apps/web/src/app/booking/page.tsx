@@ -8,7 +8,13 @@ import { buttonVariants } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { site } from '@/config/site';
 import { getOptionalCustomer } from '@/lib/customer/session';
-import { getBarbers, getServices, isBookingOnline } from '@/lib/data';
+import {
+  getBarbers,
+  getBookingCatalogFresh,
+  getServices,
+  isBookingOnline,
+  isFallbackData,
+} from '@/lib/data';
 
 export const metadata: Metadata = {
   title: 'Онлайн-запис',
@@ -38,13 +44,21 @@ export default function BookingPage() {
 }
 
 async function Wizard() {
-  const [services, barbers, online, customer] = await Promise.all([
+  const [cachedServices, cachedBarbers, online, customer] = await Promise.all([
     getServices(),
     getBarbers(),
     isBookingOnline(),
     getOptionalCustomer(),
   ]);
-  if (!online) {
+  // У кеші запасний прайс (сайт збирали без API): беремо свіжі дані напряму
+  let services = cachedServices;
+  let barbers = cachedBarbers;
+  if (online && isFallbackData(services)) {
+    const fresh = await getBookingCatalogFresh();
+    if (fresh) ({ services, barbers } = fresh);
+  }
+  // Без API або без справжнього прайсу записати не вийде: показуємо телефон
+  if (!online || isFallbackData(services)) {
     return (
       <div
         className="bg-tan text-tan-foreground grid max-w-2xl gap-6 rounded-2xl p-8"

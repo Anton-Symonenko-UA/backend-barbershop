@@ -1,5 +1,6 @@
 # Повний стек локально або на VPS: docker compose up --build
-# Потрібен .env поруч із цим файлом з AUTH_SECRET (openssl rand -base64 32) і POSTGRES_PASSWORD.
+# Потрібен .env поруч із цим файлом з POSTGRES_PASSWORD, AUTH_SECRET та INTERNAL_API_SECRET
+# (обидва секрети: openssl rand -base64 32).
 services:
   db:
     image: postgres:17-alpine
@@ -29,6 +30,7 @@ services:
     environment:
       DATABASE_URL: postgresql://barbershop:${POSTGRES_PASSWORD}@db:5432/barbershop
       AUTH_SECRET: ${AUTH_SECRET:?set AUTH_SECRET in .env}
+      INTERNAL_API_SECRET: ${INTERNAL_API_SECRET:?set INTERNAL_API_SECRET in .env}
       WEB_ORIGIN: ${WEB_ORIGIN:-http://localhost:3000}
       TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
       TELEGRAM_ADMIN_CHAT_ID: ${TELEGRAM_ADMIN_CHAT_ID:-}
@@ -49,6 +51,7 @@ services:
     environment:
       # Сервер Next ходить до API всередині мережі compose
       API_URL: http://api:4000/api
+      INTERNAL_API_SECRET: ${INTERNAL_API_SECRET:?set INTERNAL_API_SECRET in .env}
     ports: ['3000:3000']
     depends_on: [api]
 

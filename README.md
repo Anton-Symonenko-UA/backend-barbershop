@@ -47,3 +47,13 @@
 - Docker: `apps/api/Dockerfile` і `apps/web/Dockerfile` (Next у режимі `standalone`), збираються з кореня репозиторію.
 - `docker compose up --build` піднімає Postgres, міграції, API і сайт. Потрібен `.env` у корені з `POSTGRES_PASSWORD` і `AUTH_SECRET`; для Telegram і SMS додай `TELEGRAM_BOT_TOKEN`, `TELEGRAM_ADMIN_CHAT_ID`, `TURBOSMS_TOKEN`.
 - За реверс-проксі задай API `TRUST_PROXY=1`, інакше rate limit бачитиме IP проксі.
+
+## Чекліст перед продакшном
+
+- **API** (`apps/api`): `NODE_ENV=production`, `DATABASE_URL` справжнього Postgres, `DATABASE_POOL_MAX=10`, `AUTH_SECRET` і `INTERNAL_API_SECRET` (обидва `openssl rand -base64 32`, різні), `WEB_ORIGIN` з адресою сайту, `TRUST_PROXY=1` за проксі. Без `INTERNAL_API_SECRET` API у продакшні не стартує.
+- **Сайт** (`apps/web`): `NEXT_PUBLIC_SITE_URL` (для sitemap, canonical, OG), `NEXT_PUBLIC_API_URL` (публічна адреса API), `API_URL` (внутрішня, якщо є), `INTERNAL_API_SECRET` той самий, що в API. Без нього всі відвідувачі ділять один ліміт запитів з IP сервера сайту.
+- **SMS** (`TURBOSMS_TOKEN`): без нього клієнти не зможуть увійти в кабінет (у продакшні код не показується на сторінці), не буде підтверджень і нагадувань.
+- **База**: `npx prisma migrate deploy` окремим кроком релізу. `npm run db:seed` у продакшні лише для першого адміністратора; демо-майстрів і відгуки після цього заміни своїми в адмінці.
+- **Масштабування**: ліміти запитів живуть у пам'яті процесу. З кількома інстансами API потрібне спільне сховище (Redis) для throttler.
+- **Моніторинг**: `npx @nestjs/observe link` в `apps/api` і ключі `OBSERVE_APP_KEY`/`OBSERVE_APP_SECRET` у середовищі. Без них телеметрія вимкнена.
+- Контент у `apps/web/src/config/site.ts`: назва, телефон, адреса, соцмережі.

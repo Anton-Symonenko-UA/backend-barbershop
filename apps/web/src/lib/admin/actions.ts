@@ -20,7 +20,8 @@ import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { ApiError } from '@/lib/api';
 import { SERVER_API_URL } from '@/lib/config';
-import { adminApi, clearAdminToken, setAdminToken } from './session';
+import { adminApi, setAdminToken } from './session';
+import { clientHeaders } from '@/lib/internal-headers';
 
 // Server Actions адмінки. Кожна сама перевіряє вхід (zod) і авторизується токеном
 // із cookie: права перевіряє API, тут лише передаємо запит і оновлюємо кеш сторінок.
@@ -60,7 +61,7 @@ export async function login(_: ActionState, fd: FormData): Promise<ActionState> 
   if (!parsed.success) return issues(parsed.error);
   const res = await fetch(`${SERVER_API_URL}/auth/login`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...(await clientHeaders()) },
     body: JSON.stringify(parsed.data),
     cache: 'no-store',
   }).catch(() => null);
@@ -81,11 +82,6 @@ export async function login(_: ActionState, fd: FormData): Promise<ActionState> 
   const next = str(fd, 'next');
   // Лише внутрішні шляхи адмінки: не даємо зробити open redirect
   redirect(next && /^\/admin(\/[\w-]*)*$/.test(next) ? next : '/admin/bookings');
-}
-
-export async function logout() {
-  await clearAdminToken();
-  redirect('/login?as=staff');
 }
 
 // ---------- Записи ----------

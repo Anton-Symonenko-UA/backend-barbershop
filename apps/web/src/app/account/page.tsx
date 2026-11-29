@@ -9,7 +9,7 @@ import { NameForm } from '@/components/account/name-form';
 import { PageContainer, PageShell } from '@/components/site/page-shell';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { logoutCustomer } from '@/lib/customer/actions';
+import { signOut } from '@/lib/sign-out';
 import { customerApi } from '@/lib/customer/session';
 
 export const metadata: Metadata = {
@@ -51,7 +51,7 @@ async function Account() {
             <PlusIcon aria-hidden className="size-4" />
             Записатися
           </Link>
-          <form action={logoutCustomer}>
+          <form action={signOut}>
             <Button type="submit" variant="ghost" className="h-12 rounded-full px-5">
               <LogOutIcon aria-hidden className="size-4" />
               Вийти

@@ -4,8 +4,9 @@ import { APP_GUARD } from '@nestjs/core';
 import { EventEmitterModule } from '@nestjs/event-emitter';
 import { createObserveModule } from '@nestjs/observe';
 import { ScheduleModule } from '@nestjs/schedule';
-import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { ThrottlerModule } from '@nestjs/throttler';
 import { AuthModule } from './auth/auth.module.js';
+import { AppThrottlerGuard } from './common/app-throttler.guard.js';
 import { BarbersModule } from './barbers/barbers.module.js';
 import { BookingsModule } from './bookings/bookings.module.js';
 import { CustomersModule } from './customers/customers.module.js';
@@ -28,9 +29,13 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     }),
     // Телеметрія NestJS Observe: вмикається, коли в .env є OBSERVE_APP_KEY
     // (npx @nestjs/observe link). Без ключа нічого не надсилає.
+    // Без ключів вимкнено й нічого не надсилає (фальшиві ключі не передаємо)
     ObserveModule.forRoot({
-      appKey: process.env.OBSERVE_APP_KEY ?? 'YOUR_APP_KEY',
-      appSecret: process.env.OBSERVE_APP_SECRET ?? 'YOUR_APP_SECRET',
+      enabled: Boolean(
+        process.env.OBSERVE_APP_KEY && process.env.OBSERVE_APP_SECRET,
+      ),
+      appKey: process.env.OBSERVE_APP_KEY ?? '',
+      appSecret: process.env.OBSERVE_APP_SECRET ?? '',
       serviceId: 'api',
       http: { ignore: ['/api/health'] },
     }),
@@ -57,6 +62,6 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     NotificationsModule,
     CustomersModule,
   ],
-  providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
+  providers: [{ provide: APP_GUARD, useClass: AppThrottlerGuard }],
 })
 export class AppModule {}

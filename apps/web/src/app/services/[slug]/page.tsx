@@ -58,7 +58,7 @@ export default async function ServicePage({ params }: PageProps<'/services/[slug
           </Link>
         </nav>
         <div className="mt-8 grid gap-12 lg:grid-cols-12">
-          <div className="lg:col-span-7">
+          <div className="min-w-0 lg:col-span-7">
             {service.category && <p className="eyebrow text-primary">{service.category}</p>}
             <h1 className="font-heading mt-4 text-[clamp(2rem,8vw,6.5rem)] leading-[0.92] font-black [overflow-wrap:anywhere] hyphens-auto uppercase">
               {service.name}
@@ -69,17 +69,17 @@ export default async function ServicePage({ params }: PageProps<'/services/[slug
               </p>
             )}
           </div>
-          <div className="bg-paper text-paper-foreground grid content-start gap-6 rounded-2xl p-8 lg:col-span-5">
-            <dl className="grid grid-cols-2 gap-6">
+          <div className="bg-paper text-paper-foreground grid min-w-0 content-start gap-6 rounded-2xl p-6 sm:p-8 lg:col-span-5">
+            <dl className="grid grid-cols-2 gap-4 sm:gap-6">
               <div>
                 <dt className="eyebrow text-paper-muted">Вартість</dt>
-                <dd className="font-heading mt-2 text-3xl font-black tabular-nums">
+                <dd className="font-heading mt-2 text-2xl font-black tabular-nums sm:text-3xl">
                   {formatPrice(service.priceCents)}
                 </dd>
               </div>
               <div>
                 <dt className="eyebrow text-paper-muted">Тривалість</dt>
-                <dd className="font-heading mt-2 flex items-center gap-2 text-3xl font-black tabular-nums">
+                <dd className="font-heading mt-2 flex items-center gap-2 text-2xl font-black tabular-nums sm:text-3xl">
                   <ClockIcon aria-hidden className="size-6" />
                   {service.durationMin} хв
                 </dd>
@@ -87,7 +87,10 @@ export default async function ServicePage({ params }: PageProps<'/services/[slug
             </dl>
             <Link
               href={`/booking?service=${service.slug}`}
-              className={cn(buttonVariants(), 'h-14 rounded-full text-base font-semibold')}
+              className={cn(
+                buttonVariants(),
+                'h-auto min-h-14 rounded-full px-6 py-3 text-base font-semibold whitespace-normal',
+              )}
             >
               Записатися на {service.name.toLowerCase()}
               <ArrowRightIcon aria-hidden className="size-4" />

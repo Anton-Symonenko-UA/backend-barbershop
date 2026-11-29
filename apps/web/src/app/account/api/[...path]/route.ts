@@ -1,6 +1,7 @@
 import { cookies } from 'next/headers';
 import { SERVER_API_URL } from '@/lib/config';
 import { CUSTOMER_COOKIE } from '@/lib/session-cookies';
+import { clientHeaders } from '@/lib/internal-headers';
 
 // Проксі для дій у кабінеті клієнта: браузер не бачить токен (він у httpOnly-cookie),
 // тож запити йдуть через сайт, а сюди пропускаємо лише маршрути записів клієнта.
@@ -14,7 +15,11 @@ async function forward(req: Request, path: string[]) {
   const search = new URL(req.url).search;
   const res = await fetch(`${SERVER_API_URL}/me/${joined}${search}`, {
     method: req.method,
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+      ...(await clientHeaders()),
+    },
     body: req.method === 'POST' ? await req.text() : undefined,
     cache: 'no-store',
   });

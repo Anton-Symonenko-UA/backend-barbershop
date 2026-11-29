@@ -19,6 +19,12 @@ export const envSchema = z.object({
   // SMS клієнтам через TurboSMS (необов'язково)
   TURBOSMS_TOKEN: z.string().optional(),
   TURBOSMS_SENDER: z.string().default('KREMEN'),
+  // Спільний секрет сайту й API: лише з ним API вірить X-Client-IP (див. AppThrottlerGuard).
+  // Той самий рядок задай сайту в INTERNAL_API_SECRET. У продакшні обов'язковий.
+  INTERNAL_API_SECRET: z
+    .string()
+    .min(32, 'INTERNAL_API_SECRET має бути щонайменше 32 символи')
+    .optional(),
   // Скільки проксі стоїть перед API (для коректної IP у rate limit)
   TRUST_PROXY: z.coerce.number().int().min(0).default(0),
   OBSERVE_APP_KEY: z.string().optional(),
@@ -32,7 +38,16 @@ export function validateEnv(config: Record<string, unknown>): Env {
   const cleaned = Object.fromEntries(
     Object.entries(config).filter(([, v]) => v !== ''),
   );
-  const parsed = envSchema.safeParse(cleaned);
+  const parsed = envSchema
+    .refine(
+      (env) =>
+        env.NODE_ENV !== 'production' || Boolean(env.INTERNAL_API_SECRET),
+      {
+        message: "INTERNAL_API_SECRET обов'язковий у продакшні",
+        path: ['INTERNAL_API_SECRET'],
+      },
+    )
+    .safeParse(cleaned);
   if (!parsed.success) {
     throw new Error(
       `Invalid environment variables:\n${z.prettifyError(parsed.error)}`,

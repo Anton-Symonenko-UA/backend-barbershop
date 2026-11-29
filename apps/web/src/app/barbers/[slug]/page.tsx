@@ -73,7 +73,7 @@ export default async function BarberPage({ params }: PageProps<'/barbers/[slug]'
               />
             </div>
           )}
-          <div className="grid content-start gap-8 lg:col-span-6 lg:col-start-7">
+          <div className="grid min-w-0 content-start gap-8 lg:col-span-6 lg:col-start-7">
             <div>
               {barber.title && <p className="eyebrow text-primary">{barber.title}</p>}
               <h1 className="font-heading mt-4 text-[clamp(2rem,7vw,5.5rem)] leading-[0.92] font-black [overflow-wrap:anywhere] hyphens-auto uppercase">

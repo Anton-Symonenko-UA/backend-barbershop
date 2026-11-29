@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import { ApiError } from '@/lib/api';
 import { SERVER_API_URL } from '@/lib/config';
 import { CUSTOMER_COOKIE, WHO_COOKIE } from '@/lib/session-cookies';
+import { clientHeaders } from '@/lib/internal-headers';
 
 const secure = process.env.NODE_ENV === 'production';
 
@@ -26,12 +27,6 @@ export async function setCustomerToken(token: string, maxAgeSec: number) {
   });
 }
 
-export async function clearCustomerToken() {
-  const jar = await cookies();
-  jar.delete(CUSTOMER_COOKIE);
-  jar.delete(WHO_COOKIE);
-}
-
 export async function getCustomerToken() {
   return (await cookies()).get(CUSTOMER_COOKIE)?.value ?? null;
 }
@@ -46,6 +41,7 @@ export async function customerApi<T>(path: string, init?: RequestInit): Promise<
     headers: {
       'Content-Type': 'application/json',
       Authorization: `Bearer ${token}`,
+      ...(await clientHeaders()),
       ...init?.headers,
     },
     signal: AbortSignal.timeout(10_000),
@@ -69,7 +65,7 @@ export async function getOptionalCustomer(): Promise<CustomerProfile | null> {
   if (!token) return null;
   const res = await fetch(`${SERVER_API_URL}/me`, {
     cache: 'no-store',
-    headers: { Authorization: `Bearer ${token}` },
+    headers: { Authorization: `Bearer ${token}`, ...(await clientHeaders()) },
     signal: AbortSignal.timeout(3000),
   }).catch(() => null);
   return res?.ok ? ((await res.json()) as CustomerProfile) : null;

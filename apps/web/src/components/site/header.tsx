@@ -1,6 +1,6 @@
 'use client';
 
-import { MenuIcon, UserIcon } from 'lucide-react';
+import { LogOutIcon, MenuIcon, UserIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { cn } from 'cn';
@@ -15,6 +15,7 @@ import {
 } from '@/components/ui/sheet';
 import { nav, site } from '@/config/site';
 import { WHO_COOKIE, type Who } from '@/lib/session-cookies';
+import { signOut } from '@/lib/sign-out';
 
 // Cookie змінюється лише разом із переходом на іншу сторінку, тож підписка не потрібна
 const subscribeNever = () => () => {};
@@ -92,6 +93,22 @@ export function Header() {
             <UserIcon aria-hidden className="size-4" />
             <span className="sr-only sm:not-sr-only">{account.label}</span>
           </Link>
+          {who && (
+            // На телефоні «Вийти» в меню: у шапці на 360px немає місця
+            <form action={signOut} className="hidden sm:block">
+              <button
+                type="submit"
+                aria-label="Вийти"
+                title="Вийти"
+                className={cn(
+                  buttonVariants({ variant: 'ghost', size: 'icon-lg' }),
+                  'size-10 rounded-full',
+                )}
+              >
+                <LogOutIcon aria-hidden className="size-4" />
+              </button>
+            </form>
+          )}
           <Link
             href="/booking"
             className={cn(
@@ -139,6 +156,17 @@ export function Header() {
                   <UserIcon aria-hidden className="size-5" />
                   {account.label}
                 </SheetClose>
+                {who && (
+                  <form action={signOut} className="mt-5">
+                    <button
+                      type="submit"
+                      className="text-muted-foreground hover:text-foreground flex items-center gap-3 text-lg"
+                    >
+                      <LogOutIcon aria-hidden className="size-5" />
+                      Вийти
+                    </button>
+                  </form>
+                )}
                 <a href={site.phoneHref} className="text-muted-foreground mt-8 block tabular-nums">
                   {site.phone}
                 </a>

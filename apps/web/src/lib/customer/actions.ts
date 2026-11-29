@@ -10,7 +10,8 @@ import {
 import { refresh } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { SERVER_API_URL } from '@/lib/config';
-import { clearCustomerToken, customerApi, setCustomerToken } from './session';
+import { customerApi, setCustomerToken } from './session';
+import { clientHeaders } from '@/lib/internal-headers';
 
 export type CodeState =
   | { ok: true; phone: string; retryAfterSec: number; devCode?: string }
@@ -20,7 +21,7 @@ export type CodeState =
 async function post<T>(path: string, body: unknown) {
   const res = await fetch(`${SERVER_API_URL}${path}`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...(await clientHeaders()) },
     body: JSON.stringify(body),
     cache: 'no-store',
   }).catch(() => null);
@@ -59,11 +60,6 @@ export async function verifyCode(
   await setCustomerToken(res.data.accessToken, res.data.expiresIn);
   // Лише внутрішні шляхи: без open redirect
   redirect(next && /^\/(account|booking)(\/[\w?=&-]*)?$/.test(next) ? next : '/account');
-}
-
-export async function logoutCustomer() {
-  await clearCustomerToken();
-  redirect('/');
 }
 
 export async function updateName(
