@@ -87,27 +87,25 @@ export function Footer() {
 
       {/* Велика назва внизу, обрізана краєм екрана */}
       <svg
-        viewBox="0 0 1000 150"
+        viewBox="0 0 1000 105"
         aria-hidden
         className="text-foreground/[0.07] mt-20 -mb-[1.5%] w-full"
       >
         <text
           x="0"
-          y="150"
+          y="105"
           textLength="1000"
           lengthAdjust="spacingAndGlyphs"
           className="font-heading fill-current font-black"
-          style={{ fontSize: 186 }}
+          style={{ fontSize: 128 }}
         >
-          {site.name}
+          {site.wordmark}
         </text>
       </svg>
 
       <div className="border-border border-t">
         <div className="text-muted-foreground mx-auto flex max-w-[1440px] flex-wrap justify-between gap-4 px-4 py-6 text-xs sm:px-8">
-          <p>
-            © {site.name} · {site.nameUa}
-          </p>
+          <p>© {site.name} · барбершоп на Подолі</p>
           <p>Фото: Unsplash</p>
         </div>
       </div>

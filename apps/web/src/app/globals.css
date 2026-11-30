@@ -153,6 +153,21 @@
   }
 }
 
+/* Повільне «пливуче» фото: зум і зсув туди й назад. Масштаб ≥ 1.1, щоб краї не відкривались */
+@keyframes drift {
+  from {
+    transform: scale(1.12) translate3d(-2%, 1.5%, 0);
+  }
+  to {
+    transform: scale(1.22) translate3d(2%, -1.5%, 0);
+  }
+}
+
+@utility animate-drift {
+  animation: drift 28s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
 /* Дрібний капс-лейбл, як підписи в референсі */
 @utility eyebrow {
   font-family: var(--font-heading-family);

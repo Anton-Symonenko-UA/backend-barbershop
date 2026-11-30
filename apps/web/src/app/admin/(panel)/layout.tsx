@@ -13,7 +13,10 @@ export default function PanelLayout({ children }: LayoutProps<'/admin'>) {
     <div className="min-h-svh">
       <header className="border-border bg-background/90 sticky top-0 z-30 border-b backdrop-blur-md">
         <div className="mx-auto flex max-w-[1440px] flex-wrap items-center gap-x-6 gap-y-3 px-4 py-3 sm:px-8">
-          <Link href="/" className="font-heading font-bold tracking-[0.18em]">
+          <Link
+            href="/"
+            className="font-heading font-bold tracking-[0.14em] whitespace-nowrap uppercase"
+          >
             {site.name}
           </Link>
           <Suspense fallback={<Skeleton className="h-9 w-72 rounded-full" />}>

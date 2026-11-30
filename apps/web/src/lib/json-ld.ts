@@ -11,7 +11,7 @@ export function barberShopJsonLd(reviews?: ReviewsSummary) {
     '@context': 'https://schema.org',
     '@type': 'BarberShop',
     '@id': shopId,
-    name: `${site.name} (${site.nameUa})`,
+    name: site.name,
     description: site.description,
     url: SITE_URL,
     image: images.hero.src,

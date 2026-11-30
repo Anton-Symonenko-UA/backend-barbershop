@@ -133,49 +133,6 @@ export function CombDrawing(props: DrawingProps) {
   );
 }
 
-// План зали: 6 крісел, рецепція, зона очікування
-export function FloorPlanDrawing(props: DrawingProps) {
-  return (
-    <svg viewBox="0 0 320 200" aria-hidden {...base} {...props}>
-      <path d="M10 10h300v180H10z" />
-      <path d="M10 150h70v40" />
-      <path d="M130 190v-14h40v14" opacity={0.6} />
-      {Array.from({ length: 6 }, (_, i) => {
-        const x = 110 + (i % 3) * 66;
-        const y = i < 3 ? 22 : 104;
-        return (
-          <g key={i}>
-            <rect x={x} y={y} width={36} height={8} />
-            <circle cx={x + 18} cy={y + 30} r={11} />
-            <path d={`M${x + 8} ${y + 44}h20`} />
-            <text
-              x={x + 18}
-              y={y + 33}
-              textAnchor="middle"
-              fontSize={8}
-              fill="currentColor"
-              stroke="none"
-            >
-              {String(i + 1).padStart(2, '0')}
-            </text>
-          </g>
-        );
-      })}
-      <path d="M22 24h54v34H22z" />
-      <text x={49} y={44} textAnchor="middle" fontSize={7} fill="currentColor" stroke="none">
-        РЕЦЕПЦІЯ
-      </text>
-      <path d="M22 80h40v56H22z" strokeDasharray="3 3" />
-      <text x={42} y={111} textAnchor="middle" fontSize={7} fill="currentColor" stroke="none">
-        ЛАУНЖ
-      </text>
-      <text x={45} y={174} textAnchor="middle" fontSize={7} fill="currentColor" stroke="none">
-        ВХІД
-      </text>
-    </svg>
-  );
-}
-
 export const drawings = {
   profile: ProfileDrawing,
   scissors: ScissorsDrawing,

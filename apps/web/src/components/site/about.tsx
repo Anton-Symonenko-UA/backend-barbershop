@@ -1,6 +1,6 @@
-import { FloorPlanDrawing } from '@/components/site/drawings';
+import Image from 'next/image';
 import { Reveal } from '@/components/site/reveal';
-import { site, stats } from '@/config/site';
+import { images, site, stats } from '@/config/site';
 
 // «Паспорт об'єкта», як картка THE LANTERN у референсі
 export function About() {
@@ -15,7 +15,7 @@ export function About() {
             id="about-title"
             className="font-heading mt-5 text-[clamp(2.5rem,7vw,5.5rem)] leading-[0.92] font-black tracking-tight uppercase"
           >
-            {site.nameUa}
+            {site.name}
           </h2>
           <p className="text-muted-foreground mt-8 max-w-md text-lg text-pretty">
             Барбершоп, у якому немає конвеєра. Ми записуємо з запасом часу, щоб кожна стрижка
@@ -25,12 +25,19 @@ export function About() {
 
         <div className="lg:col-span-7">
           <Reveal delay={0.1}>
-            <figure className="border-border text-muted-foreground border p-5 sm:p-8">
-              <figcaption className="eyebrow text-foreground mb-6 flex justify-between">
-                <span>План зали</span>
-                <span className="text-muted-foreground">М 1:100</span>
+            <figure className="bg-muted relative aspect-[4/3] overflow-hidden">
+              {/* Фото повільно пливе (CSS-анімація drift); з reduced motion стоїть на місці */}
+              <Image
+                src={images.about.src}
+                alt={images.about.alt}
+                fill
+                sizes="(min-width: 1024px) 58vw, 100vw"
+                className="animate-drift object-cover motion-reduce:animate-none"
+              />
+              <div aria-hidden className="grain absolute inset-0" />
+              <figcaption className="eyebrow bg-background/80 absolute bottom-4 left-4 px-2 py-1 backdrop-blur-sm">
+                Зала · {site.district}
               </figcaption>
-              <FloorPlanDrawing className="w-full" />
             </figure>
           </Reveal>
 

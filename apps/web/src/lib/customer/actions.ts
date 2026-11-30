@@ -67,7 +67,7 @@ export async function verifyCode(
   if (!res.ok) return { message: res.message };
   await setCustomerToken(res.data.accessToken, res.data.expiresIn);
   // Лише внутрішні шляхи: без open redirect
-  redirect(next && /^\/(account|booking)(\/[\w?=&-]*)?$/.test(next) ? next : '/account');
+  redirect(next && /^\/(account|booking)([/?][\w/?=&%-]*)?$/.test(next) ? next : '/account');
 }
 
 export async function updateName(

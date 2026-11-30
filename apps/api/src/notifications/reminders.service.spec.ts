@@ -25,7 +25,8 @@ function setup(
   };
   const sms = { enabled: true, send: vi.fn().mockResolvedValue(undefined) };
   const config = {
-    get: (key: string) => (key === 'SHOP_NAME' ? 'KREMEN' : '+380670000000'),
+    get: (key: string) =>
+      key === 'SHOP_NAME' ? 'Blade & Craft' : '+380670000000',
   };
   const service = new RemindersService(
     prisma as unknown as PrismaService,

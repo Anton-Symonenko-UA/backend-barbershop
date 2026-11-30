@@ -11,14 +11,14 @@ export const envSchema = z.object({
   WEB_ORIGIN: z.string().url().default('http://localhost:3000'),
   AUTH_SECRET: z.string().min(32, 'AUTH_SECRET має бути щонайменше 32 символи'),
   // Назва й телефон у SMS клієнтам
-  SHOP_NAME: z.string().default('KREMEN'),
+  SHOP_NAME: z.string().default('Blade & Craft'),
   SHOP_PHONE: z.string().default('+380670000000'),
   // Сповіщення адміну в Telegram (необов'язково): токен від @BotFather і id чату
   TELEGRAM_BOT_TOKEN: z.string().optional(),
   TELEGRAM_ADMIN_CHAT_ID: z.string().optional(),
   // SMS клієнтам через TurboSMS (необов'язково)
   TURBOSMS_TOKEN: z.string().optional(),
-  TURBOSMS_SENDER: z.string().default('KREMEN'),
+  TURBOSMS_SENDER: z.string().default('BladeCraft'),
   // Спільний секрет сайту й API: лише з ним API вірить X-Client-IP (див. AppThrottlerGuard).
   // Той самий рядок задай сайту в INTERNAL_API_SECRET. У продакшні обов'язковий.
   INTERNAL_API_SECRET: z

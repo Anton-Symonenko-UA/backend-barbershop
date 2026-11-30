@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { redirect } from 'next/navigation';
 import { Suspense } from 'react';
 import { PhoneIcon } from 'lucide-react';
 import { cn } from 'cn';
@@ -7,6 +8,7 @@ import { PageContainer, PageShell } from '@/components/site/page-shell';
 import { buttonVariants } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { site } from '@/config/site';
+import { getAdminToken } from '@/lib/admin/session';
 import { getOptionalCustomer } from '@/lib/customer/session';
 import {
   getBarbers,
@@ -22,7 +24,7 @@ export const metadata: Metadata = {
   alternates: { canonical: '/booking' },
 };
 
-export default function BookingPage() {
+export default function BookingPage({ searchParams }: PageProps<'/booking'>) {
   return (
     <PageShell bookingBar={false}>
       <PageContainer>
@@ -35,7 +37,7 @@ export default function BookingPage() {
         </p>
         <div className="mt-16">
           <Suspense fallback={<WizardSkeleton />}>
-            <Wizard />
+            <Wizard searchParams={searchParams} />
           </Suspense>
         </div>
       </PageContainer>
@@ -43,7 +45,8 @@ export default function BookingPage() {
   );
 }
 
-async function Wizard() {
+async function Wizard({ searchParams }: Pick<PageProps<'/booking'>, 'searchParams'>) {
+  const sp = await searchParams;
   const [cachedServices, cachedBarbers, online, customer] = await Promise.all([
     getServices(),
     getBarbers(),
@@ -51,6 +54,17 @@ async function Wizard() {
     getOptionalCustomer(),
   ]);
   // У кеші запасний прайс (сайт збирали без API): беремо свіжі дані напряму
+  // Клік по послузі без входу: спершу вхід, потім назад до запису.
+  // Proxy ловить повне завантаження, а це — переходи всередині сайту.
+  if (typeof sp.service === 'string' && !customer && !(await getAdminToken())) {
+    const query = new URLSearchParams();
+    for (const key of ['service', 'barber']) {
+      const v = sp[key];
+      if (typeof v === 'string') query.set(key, v);
+    }
+    redirect(`/login?${new URLSearchParams({ next: `/booking?${query}` })}`);
+  }
+
   let services = cachedServices;
   let barbers = cachedBarbers;
   if (online && isFallbackData(services)) {

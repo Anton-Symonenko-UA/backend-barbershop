@@ -57,6 +57,13 @@ export function LoginTabs() {
         ))}
       </div>
 
+      {active === 'customer' && next?.startsWith('/booking') && (
+        <p role="status" className="bg-muted rounded-xl p-4 text-sm">
+          Щоб записатися, увійдіть за номером телефону: це хвилина, без пароля. Після входу
+          повернемо вас до запису.
+        </p>
+      )}
+
       {params.get('expired') && (
         <p role="status" className="text-muted-foreground text-sm">
           Сесія завершилась. Увійдіть знову.

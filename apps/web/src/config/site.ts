@@ -6,8 +6,11 @@ import type { PublicService } from '@barbershop/shared';
 const unsplash = (id: string) => `https://images.unsplash.com/photo-${id}`;
 
 export const site = {
-  name: 'KREMEN',
-  nameUa: 'Кремінь',
+  name: 'Blade & Craft',
+  // Великий напис у hero й підвалі (SVG розтягує його на всю ширину)
+  wordmark: 'BLADE & CRAFT',
+  // Лого в шапці на телефоні: два рядки, щоб влізти в 360px
+  logoLines: ['Blade &', 'Craft'],
   tagline: 'Барбершоп на Подолі',
   description:
     'Чоловічі стрижки, борода та королівське гоління в Києві. Майстри з досвідом від 7 років, онлайн-запис за хвилину.',
@@ -49,6 +52,12 @@ export const images = {
   hero: {
     src: unsplash('1585747860715-2ba37e788b70'),
     alt: 'Барберські крісла біля цегляної стіни під теплими лампами',
+  },
+  // Фото в блоці «Про нас»: повільно пливе. Щоб замінити, встав ID фото з Unsplash
+  // або шлях до свого файлу в apps/web/public
+  about: {
+    src: unsplash('1792523227995-9ac04cf1d94d'),
+    alt: 'Зала барбершопу: чорні крісла з латунними деталями перед арковими дзеркалами',
   },
 } as const;
 

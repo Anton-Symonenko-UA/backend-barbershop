@@ -57,19 +57,19 @@ export function Hero() {
           {site.name}: {site.tagline}
         </h1>
         <svg
-          viewBox="0 0 1000 180"
+          viewBox="0 0 1000 125"
           aria-hidden
           className="w-full overflow-visible [mask-image:linear-gradient(to_bottom,black_55%,transparent_100%)]"
         >
           <text
             x="0"
-            y="160"
+            y="110"
             textLength="1000"
             lengthAdjust="spacingAndGlyphs"
             className="fill-foreground font-heading font-black"
-            style={{ fontSize: 186 }}
+            style={{ fontSize: 128 }}
           >
-            {site.name}
+            {site.wordmark}
           </text>
         </svg>
       </motion.div>

@@ -24,8 +24,8 @@ export default function OpengraphImage() {
       <div style={{ fontSize: 28, letterSpacing: 8, color: ogColors.primary }}>
         BARBERSHOP · KYIV · PODIL
       </div>
-      <div style={{ fontSize: 220, fontWeight: 900, letterSpacing: -4, lineHeight: 1 }}>
-        {site.name}
+      <div style={{ fontSize: 130, fontWeight: 900, letterSpacing: -2, lineHeight: 1 }}>
+        {site.wordmark}
       </div>
       <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 32 }}>
         <span>{site.phone}</span>

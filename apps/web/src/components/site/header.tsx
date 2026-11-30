@@ -55,10 +55,13 @@ export function Header() {
       <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-3 px-4 sm:px-8">
         <Link
           href="/"
-          className="font-heading focus-visible:outline-ring text-base font-bold tracking-[0.14em] focus-visible:outline-2 focus-visible:outline-offset-4 sm:text-lg sm:tracking-[0.18em]"
+          className="font-heading focus-visible:outline-ring text-[0.8rem] font-bold tracking-[0.08em] whitespace-nowrap uppercase focus-visible:outline-2 focus-visible:outline-offset-4 sm:text-lg sm:tracking-[0.14em]"
           aria-label={`${site.name}, на головну`}
         >
-          {site.name}
+          <span className="flex flex-col leading-[0.95] sm:flex-row sm:gap-[0.4em] sm:leading-normal">
+            <span>{site.logoLines[0]}</span>
+            <span>{site.logoLines[1]}</span>
+          </span>
         </Link>
 
         <nav aria-label="Основна навігація" className="hidden lg:block">
@@ -131,7 +134,9 @@ export function Header() {
             </SheetTrigger>
             <SheetContent side="right" className="bg-background w-full max-w-sm">
               <SheetHeader>
-                <SheetTitle className="font-heading tracking-[0.18em]">{site.name}</SheetTitle>
+                <SheetTitle className="font-heading tracking-[0.14em] uppercase">
+                  {site.name}
+                </SheetTitle>
               </SheetHeader>
               <nav aria-label="Мобільна навігація" className="px-4">
                 <ul className="flex flex-col">
