@@ -36,7 +36,7 @@ export function About() {
               />
               <div aria-hidden className="grain absolute inset-0" />
               <figcaption className="eyebrow bg-background/80 absolute bottom-4 left-4 px-2 py-1 backdrop-blur-sm">
-                Зала · {site.district}
+                За роботою · {site.district}
               </figcaption>
             </figure>
           </Reveal>

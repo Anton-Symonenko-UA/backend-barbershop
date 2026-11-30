@@ -44,7 +44,7 @@ export function Hero() {
       {/* Затемнення: зверху для шапки, знизу для тексту */}
       <div
         aria-hidden
-        className="absolute inset-0 -z-10 bg-[linear-gradient(to_bottom,color-mix(in_oklch,var(--background)_70%,transparent)_0%,transparent_30%,transparent_45%,color-mix(in_oklch,var(--background)_92%,transparent)_100%)]"
+        className="absolute inset-0 -z-10 bg-[linear-gradient(to_bottom,color-mix(in_oklch,var(--background)_70%,transparent)_0%,transparent_28%,transparent_40%,color-mix(in_oklch,var(--background)_62%,transparent)_60%,color-mix(in_oklch,var(--background)_94%,transparent)_100%)]"
       />
       <div aria-hidden className="grain absolute inset-0 -z-10" />
 
@@ -59,14 +59,33 @@ export function Hero() {
         <svg
           viewBox="0 0 1000 125"
           aria-hidden
-          className="w-full overflow-visible [mask-image:linear-gradient(to_bottom,black_55%,transparent_100%)]"
+          className="w-full overflow-visible [mask-image:linear-gradient(to_bottom,black_70%,transparent_100%)]"
         >
+          {/* Латунь замість кремового: назва читається як металева вивіска над залою */}
+          <defs>
+            <linearGradient id="hero-brass" x1="0" y1="0" x2="0.18" y2="1">
+              <stop offset="0%" style={{ stopColor: 'var(--brass-highlight)' }} />
+              <stop offset="45%" style={{ stopColor: 'var(--primary)' }} />
+              <stop offset="100%" style={{ stopColor: 'var(--brass-shadow)' }} />
+            </linearGradient>
+            {/* М'яка тінь кольором фону: відділяє літери від яскравих ламп на фото */}
+            <filter id="hero-brass-shadow" x="-5%" y="-20%" width="110%" height="160%">
+              <feDropShadow
+                dx="0"
+                dy="4"
+                stdDeviation="9"
+                style={{ floodColor: 'var(--background)', floodOpacity: 0.6 }}
+              />
+            </filter>
+          </defs>
           <text
             x="0"
             y="110"
             textLength="1000"
             lengthAdjust="spacingAndGlyphs"
-            className="fill-foreground font-heading font-black"
+            fill="url(#hero-brass)"
+            filter="url(#hero-brass-shadow)"
+            className="font-heading font-black"
             style={{ fontSize: 128 }}
           >
             {site.wordmark}

@@ -116,6 +116,9 @@
   --tan: oklch(0.6 0.055 60);
   --tan-foreground: oklch(0.16 0.012 55);
   --tan-muted: oklch(0.3 0.03 55);
+  /* Латунна вивіска в hero: світлий відблиск → фірмова латунь → глибока бронза */
+  --brass-highlight: oklch(0.93 0.05 88);
+  --brass-shadow: oklch(0.52 0.08 58);
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
