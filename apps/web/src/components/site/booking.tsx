@@ -2,6 +2,7 @@ import { ArrowRightIcon, PhoneIcon, SendIcon } from 'lucide-react';
 import Link from 'next/link';
 import { cn } from 'cn';
 import { buttonVariants } from '@/components/ui/button';
+import { PhoneLink } from '@/components/site/phone-link';
 import { Reveal } from '@/components/site/reveal';
 import { site } from '@/config/site';
 
@@ -44,8 +45,8 @@ export function Booking() {
               Обрати час онлайн
               <ArrowRightIcon aria-hidden className="size-4" />
             </Link>
-            <a
-              href={site.phoneHref}
+            <PhoneLink
+              location="home_booking"
               className={cn(
                 buttonVariants({ variant: 'outline' }),
                 'border-tan-foreground/40 text-tan-foreground hover:bg-tan-foreground/10 dark:border-tan-foreground/40 dark:hover:bg-tan-foreground/10 h-14 rounded-full bg-transparent px-7 text-base dark:bg-transparent',
@@ -53,7 +54,7 @@ export function Booking() {
             >
               <PhoneIcon aria-hidden className="size-4" />
               <span className="tabular-nums">{site.phone}</span>
-            </a>
+            </PhoneLink>
             <a
               href={site.telegram}
               target="_blank"

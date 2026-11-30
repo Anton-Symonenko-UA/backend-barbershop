@@ -14,6 +14,7 @@ import {
   SheetTrigger,
 } from '@/components/ui/sheet';
 import { nav, site } from '@/config/site';
+import { track } from '@/lib/analytics';
 import { WHO_COOKIE, type Who } from '@/lib/session-cookies';
 import { signOut } from '@/lib/sign-out';
 
@@ -82,6 +83,7 @@ export function Header() {
         <div className="flex items-center gap-1 sm:gap-2">
           <a
             href={site.phoneHref}
+            onClick={() => track({ name: 'phone_click', params: { location: 'header' } })}
             className="text-foreground/70 hover:text-foreground hidden text-sm tabular-nums transition-colors md:block"
           >
             {site.phone}
@@ -172,7 +174,13 @@ export function Header() {
                     </button>
                   </form>
                 )}
-                <a href={site.phoneHref} className="text-muted-foreground mt-8 block tabular-nums">
+                <a
+                  href={site.phoneHref}
+                  onClick={() =>
+                    track({ name: 'phone_click', params: { location: 'mobile_menu' } })
+                  }
+                  className="text-muted-foreground mt-8 block tabular-nums"
+                >
                   {site.phone}
                 </a>
               </nav>

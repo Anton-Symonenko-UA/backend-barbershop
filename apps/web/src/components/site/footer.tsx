@@ -1,6 +1,7 @@
 import { ArrowUpRightIcon } from 'lucide-react';
 import Link from 'next/link';
 import { Suspense } from 'react';
+import { PhoneLink } from '@/components/site/phone-link';
 import { nav, site } from '@/config/site';
 import { getServices } from '@/lib/data';
 
@@ -36,9 +37,7 @@ export function Footer() {
           <p className="eyebrow text-muted-foreground">Зв’язок</p>
           <ul className="mt-5 grid gap-2">
             <li>
-              <a href={site.phoneHref} className="hover:text-primary tabular-nums">
-                {site.phone}
-              </a>
+              <PhoneLink location="footer" className="hover:text-primary tabular-nums" />
             </li>
             <li>
               <a
