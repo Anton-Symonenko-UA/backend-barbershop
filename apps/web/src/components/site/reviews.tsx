@@ -1,42 +1,8 @@
-import { StarIcon } from 'lucide-react';
 import Link from 'next/link';
-import type { PublicReview } from '@barbershop/shared';
 import { Reveal } from '@/components/site/reveal';
+import { ReviewCard, Stars } from '@/components/site/review-card';
+import { ReviewsMarquee } from '@/components/site/reviews-marquee';
 import { getReviews } from '@/lib/data';
-
-export function Stars({ rating, className = 'size-4' }: { rating: number; className?: string }) {
-  return (
-    <span className="text-primary inline-flex gap-0.5" role="img" aria-label={`${rating} з 5`}>
-      {Array.from({ length: 5 }, (_, i) => (
-        <StarIcon
-          key={i}
-          aria-hidden
-          className={`${className} ${i < rating ? 'fill-current' : 'opacity-30'}`}
-        />
-      ))}
-    </span>
-  );
-}
-
-const dateFmt = new Intl.DateTimeFormat('uk-UA', {
-  timeZone: 'Europe/Kyiv',
-  month: 'long',
-  year: 'numeric',
-});
-
-export function ReviewCard({ review }: { review: PublicReview }) {
-  return (
-    <figure className="border-border flex h-full flex-col gap-5 border-t pt-6">
-      <Stars rating={review.rating} />
-      <blockquote className="text-lg leading-relaxed text-pretty">«{review.text}»</blockquote>
-      <figcaption className="text-muted-foreground mt-auto text-sm">
-        <span className="text-foreground font-semibold">{review.authorName}</span>
-        {review.barberName && <> · майстер {review.barberName}</>} ·{' '}
-        <time dateTime={review.createdAt}>{dateFmt.format(new Date(review.createdAt))}</time>
-      </figcaption>
-    </figure>
-  );
-}
 
 export async function Reviews() {
   const { items, average, count } = await getReviews();
@@ -69,15 +35,18 @@ export async function Reviews() {
           )}
         </Reveal>
 
-        <ul className="mt-16 grid gap-10 md:grid-cols-3">
-          {items.slice(0, 3).map((r, i) => (
-            <li key={r.id}>
-              <Reveal delay={i * 0.08} className="h-full">
+        {items.length >= 3 ? (
+          <ReviewsMarquee items={items} />
+        ) : (
+          // Одному-двом відгукам стрічка ні до чого
+          <ul className="mt-16 grid gap-10 md:grid-cols-3">
+            {items.map((r) => (
+              <li key={r.id}>
                 <ReviewCard review={r} />
-              </Reveal>
-            </li>
-          ))}
-        </ul>
+              </li>
+            ))}
+          </ul>
+        )}
         <Link
           href="/reviews"
           className="border-foreground/30 hover:border-foreground mt-12 inline-flex border-b pb-1 text-sm transition-colors"

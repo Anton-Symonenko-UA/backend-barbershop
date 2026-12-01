@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { api, errorMessage } from '@/lib/api';
+import { submitReview } from '@/lib/review-actions';
 import { track } from '@/lib/analytics';
 
 type Values = z.input<typeof reviewCreateSchema>;
@@ -24,8 +24,10 @@ export function ReviewForm({ barbers }: { barbers: PublicBarber[] }) {
     defaultValues: { authorName: '', rating: 5, text: '', barberId: undefined, website: '' },
   });
   const send = useMutation({
-    mutationFn: (v: z.output<typeof reviewCreateSchema>) =>
-      api('/reviews', { method: 'POST', body: JSON.stringify(v) }),
+    mutationFn: async (v: z.output<typeof reviewCreateSchema>) => {
+      const res = await submitReview(v);
+      if (!res.ok) throw new Error(res.message);
+    },
     onSuccess: (_, v) => track({ name: 'review_submitted', params: { rating: v.rating } }),
   });
   const errors = form.formState.errors;
@@ -34,7 +36,7 @@ export function ReviewForm({ barbers }: { barbers: PublicBarber[] }) {
     return (
       <div role="status" className="bg-paper text-paper-foreground rounded-2xl p-8">
         <p className="font-heading text-2xl font-semibold">Дякуємо!</p>
-        <p className="text-paper-muted mt-2">Відгук з’явиться на сайті після перевірки.</p>
+        <p className="text-paper-muted mt-2">Ваш відгук уже на сайті. Дякуємо, що знайшли час!</p>
       </div>
     );
   }
@@ -129,7 +131,7 @@ export function ReviewForm({ barbers }: { barbers: PublicBarber[] }) {
       </div>
       {send.isError && (
         <p role="alert" className="text-destructive text-sm">
-          {errorMessage(send.error)}
+          {send.error.message}
         </p>
       )}
       <Button

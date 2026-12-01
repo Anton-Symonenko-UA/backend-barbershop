@@ -51,7 +51,8 @@ export class ReviewsService {
     private readonly events: EventEmitter2,
   ) {}
 
-  async summary(limit = 12): Promise<ReviewsSummary> {
+  // 30 останніх: для стрічки відгуків на головній і сторінки відгуків
+  async summary(limit = 30): Promise<ReviewsSummary> {
     const where = { isPublished: true };
     const [rows, agg] = await Promise.all([
       this.prisma.review.findMany({
@@ -74,7 +75,7 @@ export class ReviewsService {
     };
   }
 
-  /** Відгук із сайту: потрапляє на модерацію, на сайті з’явиться після публікації. */
+  /** Відгук із сайту: одразу на сайті, адміністратор отримує сповіщення й може його приховати. */
   async submit(input: ReviewCreateInput): Promise<{ ok: true }> {
     if (input.website) throw new BadRequestException();
     const barberId = input.barberId
@@ -91,6 +92,8 @@ export class ReviewsService {
         rating: input.rating,
         text: input.text,
         barberId,
+        // Публікуємо одразу: гість бачить свій відгук. Адмін може приховати або видалити
+        isPublished: true,
       },
       select: { id: true },
     });

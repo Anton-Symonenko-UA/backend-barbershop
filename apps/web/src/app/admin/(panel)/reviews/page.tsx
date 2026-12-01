@@ -2,7 +2,7 @@ import type { AdminReview } from '@barbershop/shared';
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { ActionButton } from '@/components/admin/action-form';
-import { Stars } from '@/components/site/reviews';
+import { Stars } from '@/components/site/review-card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { deleteReview, setReviewPublished } from '@/lib/admin/actions';
 import { adminApi } from '@/lib/admin/session';
@@ -15,8 +15,8 @@ export default function ReviewsAdminPage() {
     <>
       <h1 className="font-heading text-3xl font-black uppercase sm:text-4xl">Відгуки</h1>
       <p className="text-muted-foreground mt-2 text-sm">
-        Нові відгуки з сайту чекають на публікацію. Опубліковані видно на головній і в
-        структурованих даних для Google.
+        Відгуки з сайту публікуються одразу: на головній, на сторінці відгуків і в структурованих
+        даних для Google. Спам чи образливий відгук приховайте або видаліть.
       </p>
       <Suspense fallback={<Skeleton className="mt-8 h-96 rounded-2xl" />}>
         <List />
@@ -32,15 +32,11 @@ async function List() {
   return (
     <div className="mt-8 grid gap-12">
       <Group
-        title={`На модерації · ${pending.length}`}
-        items={pending}
-        empty="Нових відгуків немає."
-      />
-      <Group
-        title={`Опубліковані · ${published.length}`}
+        title={`На сайті · ${published.length}`}
         items={published}
-        empty="Поки нічого не опубліковано."
+        empty="Поки відгуків немає."
       />
+      <Group title={`Приховані · ${pending.length}`} items={pending} empty="Прихованих немає." />
     </div>
   );
 }

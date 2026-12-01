@@ -84,7 +84,7 @@ export function Header() {
           <a
             href={site.phoneHref}
             onClick={() => track({ name: 'phone_click', params: { location: 'header' } })}
-            className="text-foreground/70 hover:text-foreground hidden text-sm tabular-nums transition-colors md:block"
+            className="text-foreground/70 hover:text-foreground hidden text-sm whitespace-nowrap tabular-nums transition-colors xl:block"
           >
             {site.phone}
           </a>

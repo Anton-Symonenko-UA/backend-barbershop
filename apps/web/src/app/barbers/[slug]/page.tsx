@@ -7,7 +7,7 @@ import { ArrowRightIcon } from 'lucide-react';
 import { cn } from 'cn';
 import { JsonLd } from '@/components/site/json-ld';
 import { PageContainer, PageShell } from '@/components/site/page-shell';
-import { ReviewCard } from '@/components/site/reviews';
+import { ReviewCard } from '@/components/site/review-card';
 import { buttonVariants } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { site } from '@/config/site';

@@ -3,7 +3,7 @@ import { Suspense } from 'react';
 import { JsonLd } from '@/components/site/json-ld';
 import { PageContainer, PageShell } from '@/components/site/page-shell';
 import { ReviewForm } from '@/components/site/review-form';
-import { ReviewCard, Stars } from '@/components/site/reviews';
+import { ReviewCard, Stars } from '@/components/site/review-card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { site } from '@/config/site';
 import { getBarbers, getReviews } from '@/lib/data';

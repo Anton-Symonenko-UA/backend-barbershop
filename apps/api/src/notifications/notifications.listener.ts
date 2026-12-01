@@ -72,7 +72,7 @@ export class NotificationsListener {
       if (!r) return;
       await this.telegram.send(
         `⭐ Новий відгук ${'★'.repeat(r.rating)}\n<b>${escapeHtml(r.authorName)}</b>: ${escapeHtml(r.text.slice(0, 300))}\n` +
-          `Опублікувати: ${this.webOrigin}/admin/reviews`,
+          `Уже на сайті. Приховати чи видалити: ${this.webOrigin}/admin/reviews`,
       );
     } catch (e) {
       this.logger.warn(`Review notification failed: ${(e as Error).message}`);

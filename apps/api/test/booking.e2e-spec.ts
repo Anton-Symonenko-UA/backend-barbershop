@@ -327,6 +327,19 @@ describe('Booking flow (e2e)', () => {
       .expect(400);
   });
 
+  it('publishes a review from the site right away', async () => {
+    const text = `E2E відгук ${run}: чудова стрижка, дякую`;
+    await http
+      .post('/api/reviews')
+      .send({ authorName: 'E2E Гість', rating: 5, text })
+      .expect(201);
+    const { body } = await http.get('/api/reviews').expect(200);
+    expect(body.items.some((r: { text: string }) => r.text === text)).toBe(
+      true,
+    );
+    await prisma.review.deleteMany({ where: { text } });
+  });
+
   describe('customer sign-in by SMS code', () => {
     const phone = '067 000 02 01'; // той самий, що й у тесті керування записом
 

@@ -171,6 +171,20 @@
   will-change: transform;
 }
 
+/* Безкінечна стрічка: список подвоєний, зсув на половину ширини дає безшовне коло */
+@keyframes marquee {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@utility animate-marquee {
+  animation: marquee var(--marquee-duration, 60s) linear infinite;
+}
+
 /* Дрібний капс-лейбл, як підписи в референсі */
 @utility eyebrow {
   font-family: var(--font-heading-family);
