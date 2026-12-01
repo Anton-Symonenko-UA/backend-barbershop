@@ -8,7 +8,6 @@ import { PageContainer, PageShell } from '@/components/site/page-shell';
 import { buttonVariants } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { site } from '@/config/site';
-import { getAdminToken } from '@/lib/admin/session';
 import { getOptionalCustomer } from '@/lib/customer/session';
 import {
   getBarbers,
@@ -54,15 +53,16 @@ async function Wizard({ searchParams }: Pick<PageProps<'/booking'>, 'searchParam
     getOptionalCustomer(),
   ]);
   // У кеші запасний прайс (сайт збирали без API): беремо свіжі дані напряму
-  // Клік по послузі без входу: спершу вхід, потім назад до запису.
-  // Proxy ловить повне завантаження, а це — переходи всередині сайту.
-  if (typeof sp.service === 'string' && !customer && !(await getAdminToken())) {
+  // Без входу записатися не можна: на вхід і назад до запису з тими ж параметрами.
+  // Proxy ловить повне завантаження, а це — переходи всередині сайту й прострочену сесію.
+  if (!customer) {
     const query = new URLSearchParams();
     for (const key of ['service', 'barber']) {
       const v = sp[key];
       if (typeof v === 'string') query.set(key, v);
     }
-    redirect(`/login?${new URLSearchParams({ next: `/booking?${query}` })}`);
+    const next = query.size ? `/booking?${query}` : '/booking';
+    redirect(`/login?${new URLSearchParams({ next })}`);
   }
 
   let services = cachedServices;

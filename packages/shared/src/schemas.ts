@@ -31,12 +31,13 @@ export type Role = (typeof ROLES)[number];
 
 // ---------- Публічний запис ----------
 
+// Запис клієнта з кабінету: телефон береться з сесії (вхід за SMS-кодом), а не з форми.
+// Ім’я потрібне, лише якщо його ще немає в профілі.
 export const bookingCreateSchema = z.object({
   barberId: id,
   serviceId: id,
   startsAt: z.iso.datetime({ offset: true, error: 'Оберіть час' }),
-  customerName: z.string().trim().min(2, 'Вкажіть ім’я').max(80, 'Задовге ім’я'),
-  customerPhone: phoneSchema,
+  customerName: z.string().trim().min(2, 'Вкажіть ім’я').max(80, 'Задовге ім’я').optional(),
   comment: z.string().trim().max(500, 'Не більше 500 символів').optional(),
   // Пастка для ботів: людина це поле не бачить і не заповнює
   website: z.string().max(0).optional(),

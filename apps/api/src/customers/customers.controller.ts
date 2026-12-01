@@ -13,12 +13,15 @@ import { CurrentUser, Public } from '@nestjs/authentication';
 import { Can } from '@nestjs/authorization';
 import { Throttle } from '@nestjs/throttler';
 import {
+  bookingCreateSchema,
   bookingRescheduleSchema,
   customerCodeRequestSchema,
   customerCodeVerifySchema,
   customerProfileSchema,
   localDateQuerySchema,
   type Availability,
+  type BookingCreateInput,
+  type BookingCreated,
   type BookingDetails,
   type BookingRescheduleInput,
   type CustomerCodeRequest,
@@ -89,6 +92,16 @@ export class MeController {
   @Get('bookings')
   list(@CurrentUser() user: CustomerUser): Promise<BookingDetails[]> {
     return this.bookings.listForCustomer(user.id);
+  }
+
+  // Запис лише для того, хто увійшов. Захист від спаму: 5 записів за 10 хвилин
+  @Post('bookings')
+  @Throttle({ default: { limit: 5, ttl: 10 * 60_000 } })
+  book(
+    @CurrentUser() user: CustomerUser,
+    @Body({ schema: bookingCreateSchema }) body: BookingCreateInput,
+  ): Promise<BookingCreated> {
+    return this.bookings.createForCustomer(user, body);
   }
 
   @Get('bookings/:id/availability')

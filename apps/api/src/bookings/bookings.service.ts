@@ -63,9 +63,20 @@ export class BookingsService {
     private readonly events: EventEmitter2,
   ) {}
 
-  async create(input: BookingCreateInput): Promise<BookingCreated> {
+  /**
+   * Запис клієнта, що увійшов за SMS-кодом. Телефон з сесії: записати можна лише себе.
+   * Гостьового запису немає: без сесії маршрут відповідає 401.
+   */
+  async createForCustomer(
+    customer: { id: string; name: string; phone: string },
+    input: BookingCreateInput,
+  ): Promise<BookingCreated> {
     // Пастка для ботів спрацювала: відповідаємо як на невалідний запит
     if (input.website) throw new BadRequestException();
+    const customerName = input.customerName ?? customer.name;
+    if (!customerName || customerName.trim().length < 2) {
+      throw new BadRequestException('Вкажіть ім’я');
+    }
 
     const startsAt = new Date(input.startsAt);
     const offer = await this.availability.assertSlotAvailable(
@@ -79,8 +90,8 @@ export class BookingsService {
       startsAt,
       durationMin: offer.durationMin,
       priceCents: offer.priceCents,
-      customerName: input.customerName,
-      customerPhone: input.customerPhone,
+      customerName,
+      customerPhone: customer.phone,
       comment: input.comment,
       status: 'PENDING',
     });

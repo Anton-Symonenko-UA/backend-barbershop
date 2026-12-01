@@ -130,6 +130,15 @@ export class CustomerAuthService {
       create: { phone, name: '' },
       select: { id: true, name: true, phone: true },
     });
+    return this.sessionFor(customer);
+  }
+
+  /** Сесія клієнта (токен на 30 днів). Окремо від verify(), щоб тести могли увійти без SMS. */
+  sessionFor(customer: {
+    id: string;
+    name: string;
+    phone: string;
+  }): CustomerSession {
     const accessToken = this.signer.sign({
       sub: `${CUSTOMER_SUB_PREFIX}${customer.id}`,
     });

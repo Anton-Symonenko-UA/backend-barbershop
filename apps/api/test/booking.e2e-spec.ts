@@ -3,7 +3,12 @@ import { Test } from '@nestjs/testing';
 import { PasswordHasher, TokenService } from '@nestjs/authentication';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
-import { addDays, utcToZoned, weekdayOf } from '@barbershop/shared';
+import {
+  addDays,
+  normalizePhone,
+  utcToZoned,
+  weekdayOf,
+} from '@barbershop/shared';
 import { AppModule } from '../src/app.module.js';
 import { CustomerAuthService } from '../src/customers/customer-auth.service.js';
 import { isBookingOverlap } from '../src/common/prisma-errors.js';
@@ -122,14 +127,65 @@ describe('Booking flow (e2e)', () => {
     await app.close();
   });
 
-  const book = (barberId: string, startsAt: string, phone = '067 000 00 01') =>
-    http.post('/api/bookings').send({
-      barberId,
-      serviceId,
-      startsAt,
-      customerName: 'E2E Клієнт',
-      customerPhone: phone,
+  // Записуватися може лише клієнт, що увійшов: токен на кожен номер, як після SMS-коду
+  const sessions = new Map<string, string>();
+  const customerToken = async (phone: string) => {
+    const normalized = normalizePhone(phone);
+    if (!sessions.has(normalized)) {
+      const customer = await prisma.customer.upsert({
+        where: { phone: normalized },
+        update: {},
+        create: { phone: normalized, name: 'E2E Клієнт' },
+        select: { id: true, name: true, phone: true },
+      });
+      sessions.set(
+        normalized,
+        app.get(CustomerAuthService).sessionFor(customer).accessToken,
+      );
+    }
+    return sessions.get(normalized)!;
+  };
+
+  // Повертає проміс з .expect(код), як у supertest: тести лишаються короткими
+  const book = (
+    barberId: string,
+    startsAt: string,
+    phone = '067 000 00 01',
+  ) => {
+    const res = customerToken(phone).then((token) =>
+      http
+        .post('/api/me/bookings')
+        .auth(token, { type: 'bearer' })
+        .send({ barberId, serviceId, startsAt }),
+    );
+    return Object.assign(res, {
+      expect: (status: number) =>
+        res.then((r) => {
+          expect(r.status, JSON.stringify(r.body)).toBe(status);
+          return r;
+        }),
     });
+  };
+
+  it('does not let a guest book, even by calling the API directly', async () => {
+    const { body: avail } = await http
+      .get('/api/availability')
+      .query({ serviceId, date, barberId: barberA });
+    const body = {
+      barberId: barberA,
+      serviceId,
+      startsAt: avail.slots[0].startsAt,
+    };
+    await http.post('/api/me/bookings').send(body).expect(401);
+    // Старого публічного маршруту більше немає
+    await http.post('/api/bookings').send(body).expect(404);
+    // Персонал записує клієнтів через адмінку, а не як клієнт
+    await http
+      .post('/api/me/bookings')
+      .auth(adminToken, { type: 'bearer' })
+      .send(body)
+      .expect(403);
+  });
 
   it('lists free slots for every barber who does the service', async () => {
     const res = await http
@@ -250,18 +306,22 @@ describe('Booking flow (e2e)', () => {
   });
 
   it('rejects bad input and bots', async () => {
-    await http.post('/api/bookings').send({ barberId: barberA }).expect(400);
+    const token = await customerToken('067 000 00 09');
+    await http
+      .post('/api/me/bookings')
+      .auth(token, { type: 'bearer' })
+      .send({ barberId: barberA })
+      .expect(400);
     const { body: avail } = await http
       .get('/api/availability')
       .query({ serviceId, date, barberId: barberA });
     await http
-      .post('/api/bookings')
+      .post('/api/me/bookings')
+      .auth(token, { type: 'bearer' })
       .send({
         barberId: barberA,
         serviceId,
         startsAt: avail.slots.at(-1).startsAt,
-        customerName: 'E2E Бот',
-        customerPhone: '0670000000',
         website: 'spam',
       })
       .expect(400);

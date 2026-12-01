@@ -18,14 +18,11 @@ import {
   localDateQuerySchema,
   type AdminBookingCreateInput,
   type Availability,
-  bookingCreateSchema,
   bookingRescheduleSchema,
   bookingStatusUpdateSchema,
   manageTokenSchema,
   type AdminBooking,
   type AdminBookingsQuery,
-  type BookingCreateInput,
-  type BookingCreated,
   type BookingDetails,
   type BookingRescheduleInput,
   type BookingStatusUpdate,
@@ -39,15 +36,6 @@ import { BookingsService } from './bookings.service.js';
 @Controller('bookings')
 export class BookingsController {
   constructor(private readonly bookings: BookingsService) {}
-
-  // Захист від спаму: 5 записів за 10 хвилин з однієї IP
-  @Post()
-  @Throttle({ default: { limit: 5, ttl: 10 * 60_000 } })
-  create(
-    @Body({ schema: bookingCreateSchema }) body: BookingCreateInput,
-  ): Promise<BookingCreated> {
-    return this.bookings.create(body);
-  }
 
   @Get('manage/:token')
   @Throttle({ default: { limit: 30, ttl: 60_000 } })

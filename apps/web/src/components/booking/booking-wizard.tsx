@@ -12,7 +12,6 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ArrowRightIcon, Loader2Icon, PhoneIcon } from 'lucide-react';
 import Image from 'next/image';
-import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
@@ -24,7 +23,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { site } from '@/config/site';
-import { ApiError, api, errorMessage } from '@/lib/api';
+import { ApiError, errorMessage, request } from '@/lib/api';
 import { track } from '@/lib/analytics';
 import { formatDateTime, formatPrice } from '@/lib/format';
 import { groupByCategory } from '@/lib/group';
@@ -33,12 +32,14 @@ import { DatePicker, SlotPicker, availabilityQuery, useDays } from './slot-picke
 
 const ANY = 'any';
 
+// Телефон береться з сесії (вхід за SMS-кодом), тож у формі лише ім’я й побажання
 const contactSchema = bookingCreateSchema.pick({
   customerName: true,
-  customerPhone: true,
   comment: true,
   website: true,
 });
+// Якщо імені ще немає в профілі, воно обов’язкове
+const contactSchemaWithName = contactSchema.required({ customerName: true });
 type Contact = z.infer<typeof contactSchema>;
 
 /**
@@ -52,7 +53,8 @@ export function BookingWizard({
 }: {
   services: PublicService[];
   barbers: PublicBarber[];
-  customer: CustomerProfile | null;
+  /** Запис лише для тих, хто увійшов: сторінка /booking сама веде гостя на вхід */
+  customer: CustomerProfile;
 }) {
   const params = useSearchParams();
   const router = useRouter();
@@ -72,7 +74,7 @@ export function BookingWizard({
   // Які згорнуті кроки користувач розгорнув, щоб змінити
   const [editService, setEditService] = useState(false);
   const [editBarber, setEditBarber] = useState(false);
-  const knownContact = Boolean(customer?.name && customer.phone);
+  const knownContact = Boolean(customer.name);
   const [editContact, setEditContact] = useState(!knownContact);
 
   const datePicked = useRef(false);
@@ -124,10 +126,9 @@ export function BookingWizard({
     : null;
 
   const form = useForm<Contact>({
-    resolver: zodResolver(contactSchema),
+    resolver: zodResolver(knownContact ? contactSchema : contactSchemaWithName),
     defaultValues: {
-      customerName: customer?.name ?? '',
-      customerPhone: customer?.phone ?? '+380 ',
+      customerName: customer.name || undefined,
       comment: '',
       website: '',
     },
@@ -135,10 +136,12 @@ export function BookingWizard({
 
   const submit = useMutation({
     mutationFn: (contact: Contact) =>
-      api<BookingCreated>('/bookings', {
+      // Через сайт: токен клієнта в httpOnly-cookie, браузер його не бачить
+      request<BookingCreated>('/account/api/bookings', {
         method: 'POST',
         body: JSON.stringify({
           ...contact,
+          customerName: contact.customerName || undefined,
           comment: contact.comment || undefined,
           serviceId,
           barberId: slotBarber?.id,
@@ -162,6 +165,11 @@ export function BookingWizard({
         name: 'booking_failed',
         params: { reason: error instanceof ApiError ? String(error.status) : 'network' },
       });
+      if (error instanceof ApiError && error.status === 401) {
+        // Сесія закінчилась: на вхід і назад до запису
+        router.push(`/login?${new URLSearchParams({ next: '/booking', expired: '1' })}`);
+        return;
+      }
       if (error instanceof ApiError && error.status === 409) {
         toast.error('Цей час щойно зайняли. Оберіть, будь ласка, інший.');
         setSlot(null);
@@ -215,19 +223,6 @@ export function BookingWizard({
   return (
     <div className="grid gap-10 pb-28 lg:grid-cols-12 lg:pb-0">
       <div className="grid content-start gap-4 lg:col-span-8">
-        {!customer && (
-          <p className="text-muted-foreground text-sm">
-            Вже записувались?{' '}
-            <Link
-              href="/login?next=/booking"
-              className="text-foreground underline underline-offset-4"
-            >
-              Увійдіть за номером
-            </Link>
-            , і ми підставимо ваші дані.
-          </p>
-        )}
-
         {/* 1. Послуга */}
         <Step
           n={1}
@@ -386,8 +381,7 @@ export function BookingWizard({
           />
           {!editContact && (
             <p className="mt-2 font-semibold">
-              {form.getValues('customerName')},{' '}
-              <span className="tabular-nums">{form.getValues('customerPhone')}</span>
+              {customer.name}, <span className="tabular-nums">{customer.phone}</span>
             </p>
           )}
           <form
@@ -410,22 +404,13 @@ export function BookingWizard({
                 {...form.register('customerName')}
               />
             </Field>
-            <Field
-              label="Телефон"
-              error={form.formState.errors.customerPhone?.message}
-              id={`${ids}-phone`}
-            >
-              <Input
-                id={`${ids}-phone`}
-                type="tel"
-                inputMode="tel"
-                autoComplete="tel"
-                className="h-12 rounded-xl px-4 tabular-nums"
-                aria-invalid={Boolean(form.formState.errors.customerPhone)}
-                aria-describedby={`${ids}-phone-error`}
-                {...form.register('customerPhone')}
-              />
-            </Field>
+            <div className="grid gap-2">
+              <span className="text-sm font-medium">Телефон</span>
+              <p className="border-border text-muted-foreground flex h-12 items-center rounded-xl border px-4 tabular-nums">
+                {customer.phone}
+              </p>
+              <p className="text-muted-foreground text-xs">Номер, з яким ви увійшли</p>
+            </div>
             <Field
               label="Побажання (необов’язково)"
               error={form.formState.errors.comment?.message}

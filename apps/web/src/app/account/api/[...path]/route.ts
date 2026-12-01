@@ -5,7 +5,7 @@ import { clientHeaders } from '@/lib/internal-headers';
 
 // Проксі для дій у кабінеті клієнта: браузер не бачить токен (він у httpOnly-cookie),
 // тож запити йдуть через сайт, а сюди пропускаємо лише маршрути записів клієнта.
-const ALLOWED = /^bookings\/[\w-]{1,64}\/(availability|cancel|reschedule)$/;
+const ALLOWED = /^bookings(\/[\w-]{1,64}\/(availability|cancel|reschedule))?$/;
 
 async function forward(req: Request, path: string[]) {
   const joined = path.join('/');

@@ -19,6 +19,11 @@ export function proxy(request: NextRequest) {
   if (pathname.startsWith('/admin') && !request.cookies.has(ADMIN_COOKIE)) {
     return toLogin({ as: 'staff', ...(pathname !== '/admin' ? { next: pathname + search } : {}) });
   }
+  // Записатися може лише клієнт, що увійшов: гостя на вхід, потім назад до запису.
+  // API теж не прийме запис без сесії, тож це не лише приховування кнопки.
+  if (pathname === '/booking' && !request.cookies.has(CUSTOMER_COOKIE)) {
+    return toLogin({ next: pathname + search });
+  }
   if (
     pathname.startsWith('/account') &&
     !pathname.startsWith('/account/api') &&
