@@ -8,14 +8,8 @@ import { PageContainer, PageShell } from '@/components/site/page-shell';
 import { buttonVariants } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { site } from '@/config/site';
-import { getOptionalCustomer } from '@/lib/customer/session';
-import {
-  getBarbers,
-  getBookingCatalogFresh,
-  getServices,
-  isBookingOnline,
-  isFallbackData,
-} from '@/lib/data';
+import { getCustomerState } from '@/lib/customer/session';
+import { getBookingCatalog } from '@/lib/data';
 
 export const metadata: Metadata = {
   title: 'Онлайн-запис',
@@ -46,16 +40,11 @@ export default function BookingPage({ searchParams }: PageProps<'/booking'>) {
 
 async function Wizard({ searchParams }: Pick<PageProps<'/booking'>, 'searchParams'>) {
   const sp = await searchParams;
-  const [cachedServices, cachedBarbers, online, customer] = await Promise.all([
-    getServices(),
-    getBarbers(),
-    isBookingOnline(),
-    getOptionalCustomer(),
-  ]);
-  // У кеші запасний прайс (сайт збирали без API): беремо свіжі дані напряму
+  const [state, catalog] = await Promise.all([getCustomerState(), getBookingCatalog()]);
+
   // Без входу записатися не можна: на вхід і назад до запису з тими ж параметрами.
   // Proxy ловить повне завантаження, а це — переходи всередині сайту й прострочену сесію.
-  if (!customer) {
+  if (state.status === 'guest') {
     const query = new URLSearchParams();
     for (const key of ['service', 'barber']) {
       const v = sp[key];
@@ -65,35 +54,43 @@ async function Wizard({ searchParams }: Pick<PageProps<'/booking'>, 'searchParam
     redirect(`/login?${new URLSearchParams({ next })}`);
   }
 
-  let services = cachedServices;
-  let barbers = cachedBarbers;
-  if (online && isFallbackData(services)) {
-    const fresh = await getBookingCatalogFresh();
-    if (fresh) ({ services, barbers } = fresh);
+  // API не відповідає або в базі немає прайсу: записати не вийде, показуємо телефон
+  if (state.status === 'unavailable' || !catalog.ok) {
+    const reason = !catalog.ok ? catalog.reason : 'API не відповіло на перевірку сесії';
+    return <BookingUnavailable reason={reason} />;
   }
-  // Без API або без справжнього прайсу записати не вийде: показуємо телефон
-  if (!online || isFallbackData(services)) {
-    return (
-      <div
-        className="bg-tan text-tan-foreground grid max-w-2xl gap-6 rounded-2xl p-8"
-        role="status"
+  return (
+    <BookingWizard
+      services={catalog.services}
+      barbers={catalog.barbers}
+      customer={state.customer}
+    />
+  );
+}
+
+function BookingUnavailable({ reason }: { reason: string }) {
+  return (
+    <div className="bg-tan text-tan-foreground grid max-w-2xl gap-6 rounded-2xl p-8" role="status">
+      <p className="font-heading text-2xl font-semibold">Онлайн-запис тимчасово недоступний</p>
+      <p>Ми вже лагодимо. Запишіться, будь ласка, телефоном: відповідаємо одразу.</p>
+      <a
+        href={site.phoneHref}
+        className={cn(
+          buttonVariants(),
+          'bg-tan-foreground text-tan hover:bg-tan-foreground/85 h-14 justify-self-start rounded-full px-7 text-base',
+        )}
       >
-        <p className="font-heading text-2xl font-semibold">Онлайн-запис тимчасово недоступний</p>
-        <p>Ми вже лагодимо. Запишіться, будь ласка, телефоном: відповідаємо одразу.</p>
-        <a
-          href={site.phoneHref}
-          className={cn(
-            buttonVariants(),
-            'bg-tan-foreground text-tan hover:bg-tan-foreground/85 h-14 justify-self-start rounded-full px-7 text-base',
-          )}
-        >
-          <PhoneIcon aria-hidden className="size-4" />
-          {site.phone}
-        </a>
-      </div>
-    );
-  }
-  return <BookingWizard services={services} barbers={barbers} customer={customer} />;
+        <PhoneIcon aria-hidden className="size-4" />
+        {site.phone}
+      </a>
+      {/* Підказка для розробника: у продакшні відвідувачі її не бачать */}
+      {process.env.NODE_ENV !== 'production' && (
+        <p className="text-tan-muted border-tan-foreground/20 border-t pt-4 font-mono text-xs">
+          Причина (видно лише в розробці): {reason}
+        </p>
+      )}
+    </div>
+  );
 }
 
 function WizardSkeleton() {

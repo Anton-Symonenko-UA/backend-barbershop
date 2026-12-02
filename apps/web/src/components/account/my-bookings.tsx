@@ -2,7 +2,7 @@
 
 import type { BookingDetails } from '@barbershop/shared';
 import { useState } from 'react';
-import { BookingActions, STATUS_TEXT, isActive } from '@/components/booking/booking-actions';
+import { BookingActions, isUpcoming, statusText } from '@/components/booking/booking-actions';
 import { formatDateTime, formatPrice } from '@/lib/format';
 
 /** Записи клієнта: майбутні картками з діями, минулі коротким списком. */
@@ -11,8 +11,9 @@ export function MyBookings({ initial }: { initial: BookingDetails[] }) {
   const replace = (b: BookingDetails) =>
     setBookings((list) => list.map((x) => (x.id === b.id ? b : x)));
 
-  const upcoming = bookings.filter(isActive);
-  const history = bookings.filter((b) => !isActive(b));
+  // Минулі візити без позначки майстра теж в історії, а не серед майбутніх
+  const upcoming = bookings.filter((b) => isUpcoming(b));
+  const history = bookings.filter((b) => !isUpcoming(b));
 
   return (
     <div className="grid gap-16">
@@ -30,7 +31,7 @@ export function MyBookings({ initial }: { initial: BookingDetails[] }) {
                   <p className="font-heading text-2xl font-semibold first-letter:uppercase">
                     {formatDateTime(b.startsAt)}
                   </p>
-                  <span className="eyebrow text-primary">{STATUS_TEXT[b.status]}</span>
+                  <span className="eyebrow text-primary">{statusText(b)}</span>
                 </div>
                 <p className="text-muted-foreground">
                   {b.service.name} · {b.barber.name} · {formatPrice(b.priceCents)}
@@ -66,7 +67,7 @@ export function MyBookings({ initial }: { initial: BookingDetails[] }) {
                     · {b.service.name} · {b.barber.name}
                   </span>
                 </span>
-                <span className="text-muted-foreground">{STATUS_TEXT[b.status]}</span>
+                <span className="text-muted-foreground">{statusText(b)}</span>
               </li>
             ))}
           </ul>

@@ -2,6 +2,7 @@
 
 import {
   BOOKING_STATUSES,
+  addDays,
   adminBookingCreateSchema,
   passwordChangeSchema,
   staffAccountSchema,
@@ -255,7 +256,8 @@ export async function addTimeOff(_: ActionState, fd: FormData): Promise<ActionSt
   const to = str(fd, 'to') ?? from;
   if (!from || !to) return { ok: false, message: 'Вкажіть дати' };
   // Дати з форми: цілі дні за київським часом, «до» включно
-  const end = new Date(zonedToUtc(to, 0).getTime() + 24 * 3600_000);
+  // Кінець: наступна місцева північ (у дні переходу на літній/зимовий час доба 23 або 25 год)
+  const end = zonedToUtc(addDays(to, 1), 0);
   const parsed = timeOffCreateSchema.safeParse({
     startsAt: zonedToUtc(from, 0).toISOString(),
     endsAt: end.toISOString(),

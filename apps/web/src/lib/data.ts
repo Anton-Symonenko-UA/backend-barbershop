@@ -12,7 +12,7 @@ async function getJson<T>(path: string): Promise<T> {
     headers: serviceHeaders(),
     signal: AbortSignal.timeout(3000),
   });
-  if (!res.ok) throw new Error(`API ${res.status}`);
+  if (!res.ok) throw new Error(`${path} відповіло ${res.status}`);
   return (await res.json()) as T;
 }
 
@@ -27,13 +27,9 @@ export async function getServices(): Promise<PublicService[]> {
     // нижче запасний прайс
   }
   // Запасне кешується так само (revalidate щохвилини), щоб збірка без API не падала.
-  // Онлайн-запис із ним не працює: /booking перевіряє isFallbackData і показує телефон.
+  // Для онлайн-запису він не годиться: /booking бере свіжий каталог (getBookingCatalog).
   return fallbackServices;
 }
-
-/** Запасні дані з site.ts: id у них не з бази, тож для запису вони не годяться. */
-export const isFallbackData = (services: PublicService[]) =>
-  services.every((s) => fallbackServices.some((f) => f.id === s.id));
 
 const fallbackBarbers: PublicBarber[] = team.map((m) => ({
   id: m.slug,
@@ -72,36 +68,34 @@ export async function getReviews(): Promise<ReviewsSummary> {
   }
 }
 
-/** Чи працює онлайн-запис: якщо API лежить, показуємо телефон замість форми. */
-export async function isBookingOnline(): Promise<boolean> {
-  'use cache';
-  cacheLife('seconds');
-  try {
-    const res = await fetch(`${SERVER_API_URL}/health`, {
-      headers: serviceHeaders(),
-      signal: AbortSignal.timeout(2000),
-    });
-    return res.ok;
-  } catch {
-    return false;
-  }
-}
+/** Каталог для запису або причина, чому його немає (показується лише в розробці). */
+export type BookingCatalog =
+  { ok: true; services: PublicService[]; barbers: PublicBarber[] } | { ok: false; reason: string };
 
 /**
- * Свіжі дані в обхід кешу: для /booking, коли в кеші лишився запасний прайс
- * (наприклад, сайт збирали без доступу до API). null, якщо API недоступне.
+ * Свіжий каталог в обхід кешу для /booking. Саме він вирішує, чи працює онлайн-запис:
+ * раніше окрема перевірка /health кешувалась, і якщо сайт стартував раніше за API
+ * (звично для npm run dev), заглушка «тимчасово недоступний» висіла й після старту API.
  */
-export async function getBookingCatalogFresh(): Promise<{
-  services: PublicService[];
-  barbers: PublicBarber[];
-} | null> {
+export async function getBookingCatalog(): Promise<BookingCatalog> {
   try {
     const [services, barbers] = await Promise.all([
       getJson<PublicService[]>('/services'),
       getJson<PublicBarber[]>('/barbers'),
     ]);
-    return services.length > 0 ? { services, barbers } : null;
-  } catch {
-    return null;
+    if (services.length === 0) {
+      return { ok: false, reason: 'У базі немає активних послуг (запусти npm run db:seed)' };
+    }
+    if (!barbers.some((b) => b.serviceIds.length > 0)) {
+      return { ok: false, reason: 'У базі немає активних майстрів із послугами' };
+    }
+    return { ok: true, services, barbers };
+  } catch (e) {
+    return {
+      ok: false,
+      reason:
+        `API ${SERVER_API_URL}: ${(e as Error).message}. ` +
+        `Відкрий ${SERVER_API_URL}/health: там видно, чи працює база й чи застосовано міграції`,
+    };
   }
 }

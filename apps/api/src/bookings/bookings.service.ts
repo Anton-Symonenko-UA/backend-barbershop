@@ -131,6 +131,7 @@ export class BookingsService {
       durationMin: offer.durationMin,
       priceCents: offer.priceCents,
       status: input.status,
+      keepCustomerName: true,
     });
     this.emit(BookingEvent.Created, {
       bookingId: created.id,
@@ -154,6 +155,8 @@ export class BookingsService {
     customerPhone: string;
     comment?: string;
     status: BookingStatus;
+    /** Запис від персоналу: не перезаписуємо ім’я, яке клієнт сам вказав у кабінеті */
+    keepCustomerName?: boolean;
   }): Promise<BookingCreated> {
     const endsAt = new Date(b.startsAt.getTime() + b.durationMin * 60_000);
     const phone = normalizePhone(b.customerPhone);
@@ -176,10 +179,16 @@ export class BookingsService {
 
         const customer = await tx.customer.upsert({
           where: { phone },
-          update: { name: b.customerName },
+          update: b.keepCustomerName ? {} : { name: b.customerName },
           create: { phone, name: b.customerName },
-          select: { id: true },
+          select: { id: true, name: true },
         });
+        if (b.keepCustomerName && !customer.name) {
+          await tx.customer.update({
+            where: { id: customer.id },
+            data: { name: b.customerName },
+          });
+        }
         return tx.booking.create({
           data: {
             barberId: b.barberId,

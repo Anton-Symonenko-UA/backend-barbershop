@@ -556,6 +556,26 @@ describe('Booking flow (e2e)', () => {
         .expect(403);
     });
 
+    it('does not overwrite the name a customer set when staff books them', async () => {
+      const phone = '067 000 04 01';
+      await customerToken(phone); // клієнт уже є з ім’ям «E2E Клієнт»
+      await http
+        .post('/api/admin/bookings')
+        .send({
+          barberId: barberB,
+          serviceId,
+          startsAt: new Date(`${addDays(date, 2)}T12:00:00Z`).toISOString(),
+          customerName: 'E2E Інше ім’я',
+          customerPhone: phone,
+        })
+        .auth(adminToken, { type: 'bearer' })
+        .expect(201);
+      const customer = await prisma.customer.findUniqueOrThrow({
+        where: { phone: normalizePhone(phone) },
+      });
+      expect(customer.name).toBe('E2E Клієнт');
+    });
+
     it('counts bookings that fall into new time off', async () => {
       const res = await http
         .post(`/api/admin/barbers/${barberA}/time-off`)

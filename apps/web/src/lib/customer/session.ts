@@ -59,14 +59,22 @@ export async function customerApi<T>(path: string, init?: RequestInit): Promise<
   return body as T;
 }
 
-/** Клієнт, якщо він увійшов, інакше null (без редиректу): для підстановки даних у форму запису. */
-export async function getOptionalCustomer(): Promise<CustomerProfile | null> {
+export type CustomerState =
+  | { status: 'guest' }
+  | { status: 'signed-in'; customer: CustomerProfile }
+  /** Сесія є, але API не відповіло: це не привід відправляти людину на вхід */
+  | { status: 'unavailable' };
+
+/** Хто відкрив сторінку: гість (немає або прострочена сесія), клієнт, або API недоступне. */
+export async function getCustomerState(): Promise<CustomerState> {
   const token = await getCustomerToken();
-  if (!token) return null;
+  if (!token) return { status: 'guest' };
   const res = await fetch(`${SERVER_API_URL}/me`, {
     cache: 'no-store',
     headers: { Authorization: `Bearer ${token}`, ...(await clientHeaders()) },
-    signal: AbortSignal.timeout(3000),
+    signal: AbortSignal.timeout(5000),
   }).catch(() => null);
-  return res?.ok ? ((await res.json()) as CustomerProfile) : null;
+  if (!res || res.status >= 500) return { status: 'unavailable' };
+  if (!res.ok) return { status: 'guest' };
+  return { status: 'signed-in', customer: (await res.json()) as CustomerProfile };
 }

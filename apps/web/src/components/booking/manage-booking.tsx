@@ -11,7 +11,7 @@ import { site } from '@/config/site';
 import { ApiError, errorMessage, request } from '@/lib/api';
 import { PUBLIC_API_URL } from '@/lib/config';
 import { formatDateTime, formatPrice } from '@/lib/format';
-import { BookingActions, STATUS_TEXT, isActive } from './booking-actions';
+import { BookingActions, isUpcoming, statusText } from './booking-actions';
 
 export function ManageBooking({ token, isNew }: { token: string; isNew: boolean }) {
   const queryClient = useQueryClient();
@@ -60,7 +60,7 @@ export function ManageBooking({ token, isNew }: { token: string; isNew: boolean 
   }
 
   const b = query.data;
-  const active = isActive(b);
+  const active = isUpcoming(b);
 
   return (
     <div className="grid gap-10">
@@ -70,10 +70,10 @@ export function ManageBooking({ token, isNew }: { token: string; isNew: boolean 
             <CheckIcon aria-hidden className="size-4" /> Ви записані
           </p>
         ) : (
-          <p className="eyebrow text-muted-foreground">{STATUS_TEXT[b.status]}</p>
+          <p className="eyebrow text-muted-foreground">{statusText(b)}</p>
         )}
         <h1 className="font-heading mt-4 text-[clamp(2.25rem,8vw,5rem)] leading-[0.95] font-black [overflow-wrap:anywhere] uppercase">
-          {active ? `До зустрічі, ${b.customerName}` : STATUS_TEXT[b.status]}
+          {active ? `До зустрічі, ${b.customerName}` : statusText(b)}
         </h1>
       </div>
 
@@ -121,7 +121,7 @@ export function BookingSummary({ booking: b }: { booking: BookingDetails }) {
       <Item label="Послуга" value={b.service.name} />
       <Item label="Вартість" value={`${formatPrice(b.priceCents)}, оплата на місці`} />
       <Item label="Адреса" value={`${site.city}, ${site.address}`} />
-      <Item label="Статус" value={STATUS_TEXT[b.status]} />
+      <Item label="Статус" value={statusText(b)} />
     </dl>
   );
 }

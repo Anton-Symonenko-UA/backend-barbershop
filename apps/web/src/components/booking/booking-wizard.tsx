@@ -121,8 +121,11 @@ export function BookingWizard({
   const service = services.find((s) => s.id === serviceId) ?? null;
   const available = barbers.filter((b) => !serviceId || b.serviceIds.includes(serviceId));
   const chosenBarber = barbers.find((b) => b.id === barberId) ?? null;
+  // «Будь-хто»: майстра для слоту обрано випадково серед вільних (див. chooseSlot),
+  // щоб записи не збирались у першого за порядком
+  const [anyBarberId, setAnyBarberId] = useState<string | null>(null);
   const slotBarber = slot
-    ? barbers.find((b) => b.id === (chosenBarber?.id ?? slot.barberIds[0]))
+    ? barbers.find((b) => b.id === (chosenBarber?.id ?? anyBarberId ?? slot.barberIds[0]))
     : null;
 
   const form = useForm<Contact>({
@@ -204,6 +207,7 @@ export function BookingWizard({
 
   const chooseSlot = (s: AvailabilitySlot) => {
     setSlot(s);
+    setAnyBarberId(s.barberIds[Math.floor(Math.random() * s.barberIds.length)] ?? null);
     track({ name: 'booking_step', params: { step: 'slot' } });
     requestAnimationFrame(() =>
       contactsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }),

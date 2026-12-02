@@ -79,10 +79,20 @@ export class CustomerAuthService {
     });
 
     if (this.sms.enabled) {
-      await this.sms.send(
-        phone,
-        `${this.shopName}: код для входу ${code}. Нікому його не повідомляйте.`,
-      );
+      try {
+        await this.sms.send(
+          phone,
+          `${this.shopName}: код для входу ${code}. Нікому його не повідомляйте.`,
+        );
+      } catch (e) {
+        // SMS не пішло: прибираємо код, інакше людина ще хвилину не зможе попросити новий
+        await this.prisma.customerLoginCode.deleteMany({ where: { phone } });
+        this.logger.error(`Login SMS failed: ${(e as Error).message}`);
+        throw new HttpException(
+          'Не вдалося надіслати SMS. Спробуйте ще раз за хвилину або зателефонуйте нам.',
+          HttpStatus.SERVICE_UNAVAILABLE,
+        );
+      }
       return { retryAfterSec: RESEND_AFTER_SEC };
     }
     // Без SMS-провайдера увійти можна лише в розробці: код повертаємо у відповіді

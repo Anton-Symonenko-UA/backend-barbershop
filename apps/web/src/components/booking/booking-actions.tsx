@@ -34,6 +34,14 @@ export const STATUS_TEXT: Record<BookingStatus, string> = {
 
 export const isActive = (b: BookingDetails) => b.status === 'PENDING' || b.status === 'CONFIRMED';
 
+/** Візит ще попереду: активний статус і час не минув (майстер міг не позначити минулий) */
+export const isUpcoming = (b: BookingDetails, now = Date.now()) =>
+  isActive(b) && new Date(b.endsAt).getTime() > now;
+
+/** Статус для клієнта: минулий візит без позначки майстра не «очікує підтвердження» */
+export const statusText = (b: BookingDetails) =>
+  isActive(b) && !isUpcoming(b) ? 'Візит минув' : STATUS_TEXT[b.status];
+
 function googleCalendarUrl(b: BookingDetails) {
   const fmt = (iso: string) => iso.replace(/[-:]/g, '').replace(/\.\d{3}/, '');
   const q = new URLSearchParams({
@@ -70,7 +78,7 @@ export function BookingActions({
     onError: (e) => toast.error(errorMessage(e)),
   });
 
-  if (!isActive(booking)) return null;
+  if (!isUpcoming(booking)) return null;
 
   return (
     <div className="grid gap-6">
