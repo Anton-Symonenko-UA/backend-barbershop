@@ -75,9 +75,19 @@ export class ReviewsService {
     };
   }
 
-  /** Відгук із сайту: одразу на сайті, адміністратор отримує сповіщення й може його приховати. */
-  async submit(input: ReviewCreateInput): Promise<{ ok: true }> {
+  /**
+   * Відгук клієнта, що увійшов: одразу на сайті, адміністратор отримує сповіщення
+   * й може його приховати. Гостьових відгуків немає.
+   */
+  async submit(
+    customer: { id: string; name: string },
+    input: ReviewCreateInput,
+  ): Promise<{ ok: true }> {
     if (input.website) throw new BadRequestException();
+    const authorName = input.authorName ?? customer.name;
+    if (!authorName || authorName.trim().length < 2) {
+      throw new BadRequestException('Вкажіть ім’я');
+    }
     const barberId = input.barberId
       ? ((
           await this.prisma.barber.findUnique({
@@ -88,15 +98,23 @@ export class ReviewsService {
       : null;
     const row = await this.prisma.review.create({
       data: {
-        authorName: input.authorName,
+        authorName,
         rating: input.rating,
         text: input.text,
         barberId,
+        customerId: customer.id,
         // Публікуємо одразу: гість бачить свій відгук. Адмін може приховати або видалити
         isPublished: true,
       },
       select: { id: true },
     });
+    // Клієнт ще не вказував ім’я: збережемо те, яким він підписав відгук
+    if (!customer.name) {
+      await this.prisma.customer.update({
+        where: { id: customer.id },
+        data: { name: authorName },
+      });
+    }
     this.events.emit(ReviewEvent.Created, { reviewId: row.id });
     return { ok: true };
   }

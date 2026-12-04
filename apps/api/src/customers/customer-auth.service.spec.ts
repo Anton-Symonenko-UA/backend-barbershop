@@ -32,7 +32,9 @@ describe('CustomerAuthService.requestCode', () => {
     await expect(service.requestCode('067 000 00 00')).resolves.toEqual({
       retryAfterSec: 60,
     });
-    expect(sms.send.mock.calls[0][1]).toMatch(/код для входу \d{6}/);
+    expect((sms.send.mock.calls[0] as unknown[])[1]).toMatch(
+      /код для входу \d{6}/,
+    );
   });
 
   it('drops the stored code and answers 503 when the SMS fails, so a retry is not blocked', async () => {

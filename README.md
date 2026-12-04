@@ -35,7 +35,7 @@ Website and booking system for a barbershop in Kyiv: a cinematic public site, on
 - Passwordless sign-in by phone and a one-time SMS code. Booking requires sign-in; the phone number comes from the session.
 - Customer account: upcoming visits with reschedule and cancel, visit history.
 - Secret "manage booking" link in the confirmation SMS, plus a day-before reminder.
-- Reviews are published immediately and shown in an endless marquee on the home page.
+- Reviews from signed-in customers are published immediately and shown in an endless marquee on the home page.
 
 **For staff**
 
@@ -201,16 +201,16 @@ Before a commit, `npm run lint`, `npm test` and `npm run build` must pass.
 
 All routes are prefixed with `/api`. Full schema in Swagger at `/api/docs` (disabled in production).
 
-| Area          | Routes                                                                                                                                            | Access          |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
-| Catalogue     | `GET /services`, `GET /barbers`, `GET /barbers/:slug`, `GET /availability`, `GET /reviews`                                                        | public          |
-| Reviews       | `POST /reviews`                                                                                                                                   | public, limited |
-| Customer auth | `POST /customer-auth/code`, `POST /customer-auth/verify`                                                                                          | public, limited |
-| Account       | `GET/PATCH /me`, `GET/POST /me/bookings`, `GET /me/bookings/:id/availability`, `POST /me/bookings/:id/cancel`, `POST /me/bookings/:id/reschedule` | customer        |
-| Manage link   | `GET /bookings/manage/:token`, `GET …/availability`, `POST …/cancel`, `POST …/reschedule`                                                         | secret token    |
-| Staff auth    | `POST /auth/login`, `GET /auth/me`, `POST /auth/password`                                                                                         | public / staff  |
-| Admin         | `/admin/bookings`, `/admin/services`, `/admin/categories`, `/admin/barbers` (hours, time off, account), `/admin/reviews`                          | staff, by role  |
-| Health        | `GET /health`                                                                                                                                     | public          |
+| Area          | Routes                                                                                                                                            | Access            |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
+| Catalogue     | `GET /services`, `GET /barbers`, `GET /barbers/:slug`, `GET /availability`, `GET /reviews`                                                        | public            |
+| Reviews       | `POST /me/reviews`                                                                                                                                | customer, limited |
+| Customer auth | `POST /customer-auth/code`, `POST /customer-auth/verify`                                                                                          | public, limited   |
+| Account       | `GET/PATCH /me`, `GET/POST /me/bookings`, `GET /me/bookings/:id/availability`, `POST /me/bookings/:id/cancel`, `POST /me/bookings/:id/reschedule` | customer          |
+| Manage link   | `GET /bookings/manage/:token`, `GET …/availability`, `POST …/cancel`, `POST …/reschedule`                                                         | secret token      |
+| Staff auth    | `POST /auth/login`, `GET /auth/me`, `POST /auth/password`                                                                                         | public / staff    |
+| Admin         | `/admin/bookings`, `/admin/services`, `/admin/categories`, `/admin/barbers` (hours, time off, account), `/admin/reviews`                          | staff, by role    |
+| Health        | `GET /health`                                                                                                                                     | public            |
 
 ## Deployment
 
@@ -289,7 +289,7 @@ Project rules for contributors and AI assistants are in [`CLAUDE.md`](CLAUDE.md)
 - Вхід без пароля: номер телефону й одноразовий код з SMS. Записатися можна лише після входу, телефон береться із сесії.
 - Кабінет клієнта: майбутні візити з перенесенням і скасуванням, історія візитів.
 - Секретне посилання «керувати записом» в SMS-підтвердженні та нагадування за добу.
-- Відгуки публікуються одразу й показуються безкінечною стрічкою на головній.
+- Відгуки від клієнтів, що увійшли, публікуються одразу й показуються безкінечною стрічкою на головній.
 
 **Для команди**
 
@@ -458,7 +458,7 @@ npm run dev
 | Розділ             | Маршрути                                                                                                                                          | Доступ              |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
 | Каталог            | `GET /services`, `GET /barbers`, `GET /barbers/:slug`, `GET /availability`, `GET /reviews`                                                        | публічно            |
-| Відгуки            | `POST /reviews`                                                                                                                                   | публічно, ліміт     |
+| Відгуки            | `POST /me/reviews`                                                                                                                                | клієнт, ліміт       |
 | Вхід клієнта       | `POST /customer-auth/code`, `POST /customer-auth/verify`                                                                                          | публічно, ліміт     |
 | Кабінет            | `GET/PATCH /me`, `GET/POST /me/bookings`, `GET /me/bookings/:id/availability`, `POST /me/bookings/:id/cancel`, `POST /me/bookings/:id/reschedule` | клієнт              |
 | Посилання на запис | `GET /bookings/manage/:token`, `GET …/availability`, `POST …/cancel`, `POST …/reschedule`                                                         | секретний токен     |

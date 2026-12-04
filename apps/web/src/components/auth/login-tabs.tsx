@@ -64,6 +64,13 @@ export function LoginTabs() {
         </p>
       )}
 
+      {active === 'customer' && next?.startsWith('/reviews') && (
+        <p role="status" className="bg-muted rounded-xl p-4 text-sm">
+          Відгуки залишають наші клієнти: увійдіть за номером, з яким записувались. Після входу
+          повернемо вас до відгуків.
+        </p>
+      )}
+
       {params.get('expired') && (
         <p role="status" className="text-muted-foreground text-sm">
           Сесія завершилась. Увійдіть знову.

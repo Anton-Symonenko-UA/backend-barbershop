@@ -327,16 +327,31 @@ describe('Booking flow (e2e)', () => {
       .expect(400);
   });
 
-  it('publishes a review from the site right away', async () => {
+  it('lets only signed-in customers leave a review, published right away', async () => {
     const text = `E2E відгук ${run}: чудова стрижка, дякую`;
+    const review = { rating: 5, text };
+    // Гість: ні через новий маршрут, ні через старий публічний
+    await http.post('/api/me/reviews').send(review).expect(401);
+    await http.post('/api/reviews').send(review).expect(404);
+    // Персонал не пише відгуки як клієнт
     await http
-      .post('/api/reviews')
-      .send({ authorName: 'E2E Гість', rating: 5, text })
+      .post('/api/me/reviews')
+      .auth(adminToken, { type: 'bearer' })
+      .send(review)
+      .expect(403);
+
+    const token = await customerToken('067 000 05 01');
+    await http
+      .post('/api/me/reviews')
+      .auth(token, { type: 'bearer' })
+      .send(review)
       .expect(201);
     const { body } = await http.get('/api/reviews').expect(200);
-    expect(body.items.some((r: { text: string }) => r.text === text)).toBe(
-      true,
-    );
+    const mine = body.items.find((r: { text: string }) => r.text === text);
+    // Ім’я з профілю клієнта, а не з форми
+    expect(mine?.authorName).toBe('E2E Клієнт');
+    const row = await prisma.review.findFirstOrThrow({ where: { text } });
+    expect(row.customerId).not.toBeNull();
     await prisma.review.deleteMany({ where: { text } });
   });
 

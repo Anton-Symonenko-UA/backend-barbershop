@@ -120,6 +120,7 @@ model Customer {
   phone     String    @unique
   email     String?
   bookings  Booking[]
+  reviews   Review[]
   createdAt DateTime  @default(now())
 }
 
@@ -150,14 +151,19 @@ model Booking {
 }
 
 model Review {
-  id          String   @id @default(cuid())
+  id          String    @id @default(cuid())
   barberId    String?
   authorName  String
   rating      Int
   text        String
-  isPublished Boolean  @default(false)
-  barber      Barber?  @relation(fields: [barberId], references: [id], onDelete: SetNull)
-  createdAt   DateTime @default(now())
+  isPublished Boolean   @default(false)
+  // Хто залишив: відгуки лише від клієнтів, що увійшли (null для старих і демо-відгуків)
+  customerId  String?
+  customer    Customer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  barber      Barber?   @relation(fields: [barberId], references: [id], onDelete: SetNull)
+  createdAt   DateTime  @default(now())
+
+  @@index([customerId])
 }
 
 // Одноразовий код входу клієнта з SMS. Один активний код на номер; зберігаємо лише HMAC коду.

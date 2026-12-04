@@ -58,8 +58,9 @@ export const bookingRescheduleSchema = z.object({
 });
 export type BookingRescheduleInput = z.infer<typeof bookingRescheduleSchema>;
 
+// Відгук залишає лише клієнт, що увійшов. Ім’я з профілю; поле потрібне, якщо його ще немає
 export const reviewCreateSchema = z.object({
-  authorName: z.string().trim().min(2, 'Вкажіть ім’я').max(60),
+  authorName: z.string().trim().min(2, 'Вкажіть ім’я').max(60).optional(),
   rating: z.coerce.number().int().min(1).max(5),
   text: z.string().trim().min(10, 'Напишіть хоча б кілька слів').max(1000),
   barberId: id.optional(),

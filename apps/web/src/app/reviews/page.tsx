@@ -1,11 +1,16 @@
 import type { Metadata } from 'next';
+import type { PublicBarber } from '@barbershop/shared';
+import Link from 'next/link';
 import { Suspense } from 'react';
+import { cn } from 'cn';
 import { JsonLd } from '@/components/site/json-ld';
 import { PageContainer, PageShell } from '@/components/site/page-shell';
 import { ReviewForm } from '@/components/site/review-form';
 import { ReviewCard, Stars } from '@/components/site/review-card';
+import { buttonVariants } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { site } from '@/config/site';
+import { getCustomerState } from '@/lib/customer/session';
 import { getBarbers, getReviews } from '@/lib/data';
 import { barberShopJsonLd } from '@/lib/json-ld';
 
@@ -63,11 +68,41 @@ async function Content() {
             <h2 id="leave-review" className="font-heading mb-6 text-2xl font-semibold">
               Залишити відгук
             </h2>
-            <ReviewForm barbers={barbers} />
+            <Suspense fallback={<Skeleton className="h-80 rounded-2xl" />}>
+              <ReviewFormSlot barbers={barbers} />
+            </Suspense>
           </section>
         </div>
       </PageContainer>
       <JsonLd data={barberShopJsonLd(reviews)} />
     </PageShell>
+  );
+}
+
+// Сесію читаємо лише тут: список відгуків лишається статичним і кешованим
+async function ReviewFormSlot({ barbers }: { barbers: PublicBarber[] }) {
+  const state = await getCustomerState();
+  if (state.status === 'signed-in')
+    return <ReviewForm barbers={barbers} customer={state.customer} />;
+  return (
+    <div className="bg-paper text-paper-foreground grid gap-4 rounded-2xl p-6 sm:p-8">
+      <p className="font-heading text-xl font-semibold">Відгуки залишають наші клієнти</p>
+      <p className="text-paper-muted">
+        {state.status === 'unavailable'
+          ? 'Зараз не вдається перевірити вхід. Спробуйте за хвилину.'
+          : 'Увійдіть за номером телефону, з яким записувались: це хвилина, без пароля.'}
+      </p>
+      {state.status === 'guest' && (
+        <Link
+          href="/login?next=/reviews"
+          className={cn(
+            buttonVariants(),
+            'bg-paper-foreground text-paper hover:bg-paper-foreground/85 h-12 justify-self-start rounded-full px-7',
+          )}
+        >
+          Увійти, щоб залишити відгук
+        </Link>
+      )}
+    </div>
   );
 }

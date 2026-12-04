@@ -1,9 +1,10 @@
 'use client';
 
-import { reviewCreateSchema, type PublicBarber } from '@barbershop/shared';
+import { reviewCreateSchema, type CustomerProfile, type PublicBarber } from '@barbershop/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
 import { Loader2Icon, StarIcon } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import { useId } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import type { z } from 'zod';
@@ -16,17 +17,31 @@ import { submitReview } from '@/lib/review-actions';
 import { track } from '@/lib/analytics';
 
 type Values = z.input<typeof reviewCreateSchema>;
+// Якщо імені ще немає в профілі, воно обов’язкове
+const schemaWithName = reviewCreateSchema.required({ authorName: true });
 
-export function ReviewForm({ barbers }: { barbers: PublicBarber[] }) {
+/** Форма відгуку для клієнта, що увійшов. Ім’я з профілю; гостям сторінка показує кнопку входу. */
+export function ReviewForm({
+  barbers,
+  customer,
+}: {
+  barbers: PublicBarber[];
+  customer: CustomerProfile;
+}) {
   const id = useId();
+  const router = useRouter();
+  const knownName = Boolean(customer.name);
   const form = useForm<Values, unknown, z.output<typeof reviewCreateSchema>>({
-    resolver: zodResolver(reviewCreateSchema),
-    defaultValues: { authorName: '', rating: 5, text: '', barberId: undefined, website: '' },
+    resolver: zodResolver(knownName ? reviewCreateSchema : schemaWithName),
+    defaultValues: { authorName: undefined, rating: 5, text: '', barberId: undefined, website: '' },
   });
   const send = useMutation({
     mutationFn: async (v: z.output<typeof reviewCreateSchema>) => {
       const res = await submitReview(v);
-      if (!res.ok) throw new Error(res.message);
+      if (!res.ok) {
+        if (res.signIn) router.push('/login?next=/reviews&expired=1');
+        throw new Error(res.message);
+      }
     },
     onSuccess: (_, v) => track({ name: 'review_submitted', params: { rating: v.rating } }),
   });
@@ -82,20 +97,29 @@ export function ReviewForm({ barbers }: { barbers: PublicBarber[] }) {
         />
       </fieldset>
       <div className="grid gap-5 sm:grid-cols-2">
-        <div className="grid gap-2">
-          <Label htmlFor={`${id}-name`}>Ім’я</Label>
-          <Input
-            id={`${id}-name`}
-            autoComplete="given-name"
-            className="border-paper-foreground/25 h-12 rounded-xl px-4"
-            aria-invalid={Boolean(errors.authorName)}
-            aria-describedby={`${id}-name-err`}
-            {...form.register('authorName')}
-          />
-          <p id={`${id}-name-err`} className="text-destructive min-h-5 text-sm">
-            {errors.authorName?.message}
-          </p>
-        </div>
+        {knownName ? (
+          <div className="grid content-start gap-2">
+            <span className="text-sm font-medium">Від імені</span>
+            <p className="border-paper-foreground/25 flex h-12 items-center rounded-xl border px-4">
+              {customer.name}
+            </p>
+          </div>
+        ) : (
+          <div className="grid gap-2">
+            <Label htmlFor={`${id}-name`}>Ім’я</Label>
+            <Input
+              id={`${id}-name`}
+              autoComplete="given-name"
+              className="border-paper-foreground/25 h-12 rounded-xl px-4"
+              aria-invalid={Boolean(errors.authorName)}
+              aria-describedby={`${id}-name-err`}
+              {...form.register('authorName')}
+            />
+            <p id={`${id}-name-err`} className="text-destructive min-h-5 text-sm">
+              {errors.authorName?.message}
+            </p>
+          </div>
+        )}
         <div className="grid gap-2">
           <Label htmlFor={`${id}-barber`}>Майстер (необов’язково)</Label>
           <select

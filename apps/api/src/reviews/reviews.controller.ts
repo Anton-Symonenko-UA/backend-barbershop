@@ -8,7 +8,7 @@ import {
   Patch,
   Post,
 } from '@nestjs/common';
-import { Public } from '@nestjs/authentication';
+import { CurrentUser, Public } from '@nestjs/authentication';
 import { Can } from '@nestjs/authorization';
 import { Throttle } from '@nestjs/throttler';
 import { z } from 'zod';
@@ -19,7 +19,8 @@ import {
   type ReviewCreateInput,
   type ReviewsSummary,
 } from '@barbershop/shared';
-import { StaffPolicy } from '../auth/staff.policy.js';
+import { CustomerPolicy, StaffPolicy } from '../auth/staff.policy.js';
+import type { CustomerUser } from '../auth/user.js';
 import { idParam } from '../common/schemas.js';
 import { ReviewsService } from './reviews.service.js';
 
@@ -32,11 +33,21 @@ export class ReviewsController {
   summary(): Promise<ReviewsSummary> {
     return this.reviews.summary();
   }
+}
+
+/** Залишити відгук може лише клієнт, що увійшов за SMS-кодом. */
+@Controller('me/reviews')
+@Can(CustomerPolicy, 'customer')
+export class CustomerReviewsController {
+  constructor(private readonly reviews: ReviewsService) {}
 
   @Post()
   @Throttle({ default: { limit: 3, ttl: 60 * 60_000 } })
-  submit(@Body({ schema: reviewCreateSchema }) body: ReviewCreateInput) {
-    return this.reviews.submit(body);
+  submit(
+    @CurrentUser() user: CustomerUser,
+    @Body({ schema: reviewCreateSchema }) body: ReviewCreateInput,
+  ) {
+    return this.reviews.submit(user, body);
   }
 }
 
